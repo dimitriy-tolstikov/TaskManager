@@ -10,7 +10,11 @@ import {
 const PUBLIC_PATHS = ["/login", "/register"];
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/api/auth/");
+  return (
+    PUBLIC_PATHS.includes(pathname) ||
+    pathname === "/api/health" ||
+    pathname.startsWith("/api/auth/")
+  );
 }
 
 export async function proxy(request: NextRequest) {

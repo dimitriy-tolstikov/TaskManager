@@ -34,10 +34,37 @@ pnpm dev            # http://localhost:3000
 
 Worker (планировщик уведомлений) в режиме разработки: `pnpm worker`.
 
-## Docker (отложено, для будущего деплоя)
+## Docker (self-hosted)
 
-`Dockerfile`, `docker-compose.yml`, `docker-compose.dev.yml` лежат в репозитории на будущее
-(self-hosted деплой), но в разработке не используются и пока не верифицированы сборкой.
+Скопируйте переменные из `.env.example` в `.env` в корне репозитория. Обязательно задайте
+`SESSION_SECRET`; для push-уведомлений — `VAPID_*` (см. комментарии в `.env.example`).
+
+```bash
+cp .env.example .env
+# отредактируйте SESSION_SECRET и при необходимости VAPID_*
+
+docker compose up --build -d
+```
+
+Сервисы:
+
+- **`app`** — Next.js на порту 3000. Healthcheck: `GET /api/health` → `{ "ok": true, "db": "ok" }`
+  (503, если БД недоступна; авторизация не требуется).
+- **`worker`** — планировщик напоминаний; те же `DATABASE_URL` и переменные **VAPID**, что у web-приложения
+  (нужны для Web Push).
+- **`db`** — PostgreSQL 16, volume `pgdata`.
+
+После первого запуска примените миграции (в контейнере app или с хоста при проброшенном порте 5432):
+
+```bash
+docker compose exec app node node_modules/prisma/build/index.js migrate deploy
+# или локально: pnpm db:deploy с DATABASE_URL на db:5432
+```
+
+Проверка: `curl -s http://localhost:3000/api/health`
+
+Для разработки по-прежнему удобнее `pnpm dev` и `pnpm worker` без Docker; файл `docker-compose.dev.yml` —
+отдельный вариант для dev-окружения в контейнерах.
 
 ## Скрипты
 
