@@ -1,20 +1,18 @@
 import { PrismaClient } from "@prisma/client";
 
 import { processMorningDigests } from "../../lib/services/digestService";
-import { processGoalClosingPushes } from "../../lib/services/goalPushService";
 import { processDueReminders } from "../../lib/services/reminderService";
 
 const prisma = new PrismaClient();
 const TICK_INTERVAL_MS = 60_000;
 
 async function tick(): Promise<void> {
-  const [remindersSent, digestsSent, goalPushesSent] = await Promise.all([
+  const [remindersSent, digestsSent] = await Promise.all([
     processDueReminders(),
     processMorningDigests(),
-    processGoalClosingPushes(),
   ]);
   console.log(
-    `[worker] tick ${new Date().toISOString()} remindersSent=${remindersSent} digestsSent=${digestsSent} goalPushesSent=${goalPushesSent}`,
+    `[worker] tick ${new Date().toISOString()} remindersSent=${remindersSent} digestsSent=${digestsSent}`,
   );
 }
 

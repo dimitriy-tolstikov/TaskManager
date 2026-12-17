@@ -3,19 +3,30 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { UnauthorizedError } from "@/lib/errors";
 import { hashPassword } from "@/lib/services/authService";
-import type { ChangePasswordInput, ThemeInput } from "@/lib/validation/user";
+import type { ChangePasswordInput, DigestSettingsInput, ThemeInput } from "@/lib/validation/user";
 
 export interface UserProfile {
   id: string;
   email: string;
   name: string;
   theme: string;
+  digestEnabled: boolean;
+  digestHour: number;
 }
+
+const profileSelect = {
+  id: true,
+  email: true,
+  name: true,
+  theme: true,
+  digestEnabled: true,
+  digestHour: true,
+} as const;
 
 export function getUserProfile(userId: string): Promise<UserProfile | null> {
   return db.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true, theme: true },
+    select: profileSelect,
   });
 }
 
@@ -23,7 +34,18 @@ export function updateUserTheme(userId: string, input: ThemeInput): Promise<User
   return db.user.update({
     where: { id: userId },
     data: { theme: input.theme },
-    select: { id: true, email: true, name: true, theme: true },
+    select: profileSelect,
+  });
+}
+
+export function updateUserDigestSettings(
+  userId: string,
+  input: DigestSettingsInput,
+): Promise<UserProfile> {
+  return db.user.update({
+    where: { id: userId },
+    data: { digestEnabled: input.digestEnabled, digestHour: input.digestHour },
+    select: profileSelect,
   });
 }
 

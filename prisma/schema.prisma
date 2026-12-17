@@ -13,6 +13,9 @@ model User {
   passwordHash      String
   name              String
   theme             String             @default("system")
+  digestEnabled     Boolean            @default(false)
+  digestHour        Int                @default(8)
+  digestLastSentOn  String?
   createdAt         DateTime           @default(now())
   areas             Area[]
   tags              Tag[]
@@ -193,12 +196,13 @@ model GoalTarget {
 }
 
 model GoalInstance {
-  id             String    @id @default(cuid())
-  goalId         String
-  windowStart    DateTime
-  windowEnd      DateTime
-  acknowledgedAt DateTime?
-  goal           Goal      @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  id                String    @id @default(cuid())
+  goalId            String
+  windowStart       DateTime
+  windowEnd         DateTime
+  acknowledgedAt    DateTime?
+  closingPushSentAt DateTime?
+  goal              Goal      @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@unique([goalId, windowStart])
   @@index([goalId, windowEnd])

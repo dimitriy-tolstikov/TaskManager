@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { DigestSettingsForm } from "@/components/notifications/DigestSettingsForm";
 import { Button } from "@/components/ui/button";
 import { getPushPublicKey, subscribePush } from "@/lib/apiClient";
 
@@ -65,7 +66,7 @@ export function PushSubscribePanel() {
   }
 
   return (
-    <div className="space-y-2 border-t border-border pt-2">
+    <div className="space-y-3 border-t border-border pt-2">
       <p className="text-sm font-medium">Уведомления</p>
       {state === "subscribed" ? (
         <p className="text-xs text-muted-foreground">Push включён на этом устройстве.</p>
@@ -82,6 +83,7 @@ export function PushSubscribePanel() {
         </Button>
       )}
       {message && <p className="text-xs text-destructive">{message}</p>}
+      <DigestSettingsForm />
     </div>
   );
 }
