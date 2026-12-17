@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ interface ProjectFormDialogProps {
 /** Mounted only while open, so the form state initializes from props. */
 export function ProjectFormDialog({ areaId, project, onClose, onSaved }: ProjectFormDialogProps) {
   const [name, setName] = useState(project?.name ?? "");
+  const [archived, setArchived] = useState(project?.archived ?? false);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -33,7 +35,7 @@ export function ProjectFormDialog({ areaId, project, onClose, onSaved }: Project
     setError(null);
     try {
       if (project) {
-        await updateProject(project.id, { name });
+        await updateProject(project.id, { name, archived });
       } else {
         await createProject({ name, areaId });
       }
@@ -50,7 +52,7 @@ export function ProjectFormDialog({ areaId, project, onClose, onSaved }: Project
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>{project ? "Переименовать проект" : "Новый проект"}</DialogTitle>
+          <DialogTitle>{project ? "Проект" : "Новый проект"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -62,6 +64,15 @@ export function ProjectFormDialog({ areaId, project, onClose, onSaved }: Project
               autoFocus
             />
           </div>
+          {project && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <Checkbox
+                checked={archived}
+                onCheckedChange={(checked) => setArchived(checked === true)}
+              />
+              <span>В архиве</span>
+            </label>
+          )}
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={isSaving || !name.trim()}>
