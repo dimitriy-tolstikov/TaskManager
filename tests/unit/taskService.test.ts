@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { bulkUpdateTasks, createTask, listTasks, updateTask } from "@/lib/services/taskService";
 
+vi.mock("@/lib/services/webhookService", () => ({
+  dispatchTaskEvent: vi.fn(),
+}));
+
 vi.mock("@/lib/db", () => ({
   db: {
     $transaction: vi.fn((ops: unknown[]) => Promise.all(ops as Promise<unknown>[])),

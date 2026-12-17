@@ -7,6 +7,7 @@ import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { ExportMenu } from "@/components/layout/ExportMenu";
 import { SidebarArea } from "@/components/layout/SidebarArea";
+import { WebhooksPanel } from "@/components/layout/WebhooksPanel";
 import { PushSubscribePanel } from "@/components/notifications/PushSubscribePanel";
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,7 @@ export function AppSidebar({
         ))}
       </nav>
       <PushSubscribePanel />
+      <WebhooksPanel />
       <ChangePasswordDialog />
       <ExportMenu />
       <Button variant="outline" size="sm" onClick={() => setAreaDialog({ area: null })}>

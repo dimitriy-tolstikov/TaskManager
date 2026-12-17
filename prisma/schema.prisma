@@ -22,7 +22,8 @@ model User {
   timeEntries       TimeEntry[]
   pushSubscriptions PushSubscription[]
   goals             Goal[]
-  apiKeys           ApiKey[]
+  apiKeys              ApiKey[]
+  webhookSubscriptions WebhookSubscription[]
 }
 
 model ApiKey {
@@ -31,6 +32,19 @@ model ApiKey {
   name      String
   keyHash   String   @unique
   prefix    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WebhookSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  url       String
+  secret    String?
+  events    String[]
+  enabled   Boolean  @default(true)
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

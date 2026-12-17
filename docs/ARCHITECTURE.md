@@ -76,5 +76,6 @@ Legend: **Done** — implemented in MVP; **Partial** — subset or optional item
 
 ## Extension points
 
+- **Outbound webhooks (NFR-7):** `WebhookSubscription` in Prisma; `lib/services/webhookService.ts` dispatches `task.created` / `task.updated` from `taskService` (fire-and-forget POST with optional HMAC). Manage subscriptions in the sidebar or via `GET/POST /api/webhooks`, `DELETE /api/webhooks/[id]`.
 - External calendar sync: add a module under `lib/services/` and optional worker jobs (see NFR-7 in requirements).
 - MCP tools: after stable service APIs, expose timer and task operations (see `docs/plan-mcp-server.md`).

@@ -11,6 +11,7 @@ import {
 } from "@/lib/services/recurrenceService";
 import { resolveTagIds } from "@/lib/services/tagService";
 import { taskInclude, type TaskWithRelations } from "@/lib/services/taskInclude";
+import { dispatchTaskEvent } from "@/lib/services/webhookService";
 import type { BulkUpdateTasksInput } from "@/lib/validation/bulk";
 import type { CreateTaskInput, TaskFiltersInput, UpdateTaskInput } from "@/lib/validation/tasks";
 
@@ -67,7 +68,7 @@ export async function createTask(
 ): Promise<TaskWithRelations> {
   const project = await resolveTargetProject(userId, input);
   const tagIds = await resolveTagIds(userId, input.tags ?? []);
-  return db.task.create({
+  const task = await db.task.create({
     data: {
       title: input.title,
       description: input.description ?? "",
@@ -81,6 +82,8 @@ export async function createTask(
     },
     include: taskInclude,
   });
+  dispatchTaskEvent(userId, "task.created", task);
+  return task;
 }
 
 async function resolveTargetProject(userId: string, input: CreateTaskInput): Promise<Project> {
@@ -131,7 +134,9 @@ export async function updateTask(
   const tagIds = input.tags ? await resolveTagIds(userId, input.tags) : null;
   const updateData = buildUpdateData(input, current, tagIds);
   if (isCompletingRecurringTask(current, input)) {
-    return completeRecurringTask(current, input, updateData, tagIds);
+    const recurring = await completeRecurringTask(current, input, updateData, tagIds);
+    dispatchTaskEvent(userId, "task.updated", recurring);
+    return recurring;
   }
   const recurrence = await syncRecurrenceRule(current, input);
   const updated = await db.task.update({
@@ -142,6 +147,7 @@ export async function updateTask(
   if (recurrence.orphanRuleId) {
     await deleteRuleIfUnused(recurrence.orphanRuleId);
   }
+  dispatchTaskEvent(userId, "task.updated", updated);
   return updated;
 }
 
