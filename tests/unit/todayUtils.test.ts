@@ -17,6 +17,7 @@ function makeTask(partial: Partial<TaskDto> & { id: string }): TaskDto {
     completedAt: null,
     createdAt: "2026-08-01T10:00:00",
     subtasks: [],
+    reminders: [],
     tags: [],
     project: { id: "project-1", name: "Проект", areaId: "area-1" },
     recurrence: null,

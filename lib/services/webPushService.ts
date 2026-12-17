@@ -1,0 +1,68 @@
+import webpush from "web-push";
+
+import {
+  deletePushSubscriptionByEndpoint,
+  getVapidPrivateKey,
+  getVapidPublicKey,
+  getVapidSubject,
+  listPushSubscriptions,
+} from "@/lib/services/pushSubscriptionService";
+import type { PushPayload } from "@/lib/validation/push";
+
+let isConfigured = false;
+
+function ensureWebPushConfigured(): void {
+  if (isConfigured) {
+    return;
+  }
+  webpush.setVapidDetails(getVapidSubject(), getVapidPublicKey(), getVapidPrivateKey());
+  isConfigured = true;
+}
+
+export async function sendPushToUser(userId: string, payload: PushPayload): Promise<void> {
+  ensureWebPushConfigured();
+  const subscriptions = await listPushSubscriptions(userId);
+  const body = JSON.stringify(payload);
+  await Promise.all(subscriptions.map((sub) => sendOne(sub, body)));
+}
+
+async function sendOne(
+  subscription: { endpoint: string; p256dh: string; auth: string },
+  body: string,
+): Promise<void> {
+  try {
+    await webpush.sendNotification(
+      {
+        endpoint: subscription.endpoint,
+        keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+      },
+      body,
+    );
+  } catch (error: unknown) {
+    if (isGoneError(error)) {
+      await deletePushSubscriptionByEndpoint(subscription.endpoint);
+      return;
+    }
+    console.error("[web-push] send failed", subscription.endpoint, error);
+  }
+}
+
+function isGoneError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "statusCode" in error &&
+    (error as { statusCode: number }).statusCode === 410
+  );
+}
+
+export async function sendTaskReminderPush(
+  userId: string,
+  task: { id: string; title: string },
+): Promise<void> {
+  await sendPushToUser(userId, {
+    title: "Напоминание о задаче",
+    body: task.title,
+    url: `/?task=${task.id}`,
+  });
+}

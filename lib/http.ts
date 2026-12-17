@@ -8,6 +8,10 @@ export function unauthorizedResponse(): NextResponse {
   return NextResponse.json({ error: "Требуется вход" }, { status: 401 });
 }
 
+export function notFoundResponse(message: string): NextResponse {
+  return NextResponse.json({ error: message }, { status: 404 });
+}
+
 /** Maps domain/validation errors to HTTP responses in a single place. */
 export function errorResponse(error: unknown): NextResponse {
   if (error instanceof ZodError) {

@@ -107,6 +107,17 @@ export async function getOwnedTask(userId: string, taskId: string): Promise<Task
   return task;
 }
 
+export async function getTask(userId: string, taskId: string): Promise<TaskWithRelations> {
+  const task = await db.task.findFirst({
+    where: { id: taskId, project: { area: { userId } } },
+    include: taskInclude,
+  });
+  if (!task) {
+    throw new NotFoundError("Задача не найдена");
+  }
+  return task;
+}
+
 export async function updateTask(
   userId: string,
   taskId: string,
