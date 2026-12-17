@@ -3,11 +3,12 @@
 Веб-приложение для учёта задач по нескольким направлениям жизни (работы, учёба, поиск работы).
 Стек: Next.js (App Router, TypeScript) + Tailwind + shadcn/ui + Prisma + PostgreSQL.
 
-Документация: `docs/requirements.md`, `docs/plan.md`, `docs/code-style.md`.
+Документация: `docs/requirements.md`, `docs/plan.md`, `docs/code-style.md`, `docs/plan-mcp-server.md` (план MCP для AI-агентов).
 
 ## Требования
 
 - Node.js 20+
+- [pnpm](https://pnpm.io) 10+ (`corepack enable` или см. `packageManager` в `package.json`)
 - Локально установленная PostgreSQL (по умолчанию `localhost:5432`, пользователь `postgres`, пароль `postgres`)
 
 Docker не нужен для разработки: он отложен на этап деплоя (см. ниже).
@@ -19,40 +20,40 @@ Docker не нужен для разработки: он отложен на э�
 #    psql -U postgres -c "CREATE DATABASE taskmanager"
 
 # 2. Установить зависимости и подготовить .env
-npm install
+pnpm install
 cp .env.example .env   # задайте SESSION_SECRET (openssl rand -base64 32)
 #    DATABASE_URL по умолчанию: postgresql://postgres:postgres@localhost:5432/taskmanager
 
 # 3. Применить миграции и заполнить демо-данными
-npm run db:migrate
-npm run db:seed        # demo@example.com / demo12345
+pnpm db:migrate
+pnpm db:seed        # demo@example.com / demo12345
 
 # 4. Запустить приложение
-npm run dev            # http://localhost:3000
+pnpm dev            # http://localhost:3000
 ```
 
-Worker (планировщик уведомлений) в режиме разработки: `npm run worker`.
+Worker (планировщик уведомлений) в режиме разработки: `pnpm worker`.
 
 ## Docker (отложено, для будущего деплоя)
 
 `Dockerfile`, `docker-compose.yml`, `docker-compose.dev.yml` лежат в репозитории на будущее
 (self-hosted деплой), но в разработке не используются и пока не верифицированы сборкой.
 
-## npm-скрипты
+## Скрипты
 
-| Скрипт                            | Назначение                                  |
-| --------------------------------- | ------------------------------------------- |
-| `npm run dev`                     | dev-сервер Next.js                          |
-| `npm run build` / `start`         | production-сборка / запуск                  |
-| `npm run lint`                    | ESLint                                      |
-| `npm run format` / `format:check` | Prettier                                    |
-| `npm run typecheck`               | `tsc --noEmit` (app + worker)               |
-| `npm test` / `test:watch`         | Vitest (юнит-тесты сервисов)                |
-| `npm run test:e2e`                | Playwright smoke (поднимает dev-сервер сам) |
-| `npm run worker`                  | worker-планировщик (tsx watch)              |
-| `npm run db:migrate`              | `prisma migrate dev`                        |
-| `npm run db:deploy`               | `prisma migrate deploy`                     |
-| `npm run db:seed`                 | демо-данные                                 |
+| Скрипт                         | Назначение                                  |
+| ------------------------------ | ------------------------------------------- |
+| `pnpm dev`                     | dev-сервер Next.js                          |
+| `pnpm build` / `pnpm start`    | production-сборка / запуск                  |
+| `pnpm lint`                    | ESLint                                      |
+| `pnpm format` / `format:check` | Prettier                                    |
+| `pnpm typecheck`               | `tsc --noEmit` (app + worker)               |
+| `pnpm test` / `test:watch`     | Vitest (юнит-тесты сервисов)                |
+| `pnpm test:e2e`                | Playwright smoke (поднимает dev-сервер сам) |
+| `pnpm worker`                  | worker-планировщик (tsx watch)              |
+| `pnpm db:migrate`              | `prisma migrate dev`                        |
+| `pnpm db:deploy`               | `prisma migrate deploy`                     |
+| `pnpm db:seed`                 | демо-данные                                 |
 
 ## Тесты
 
