@@ -13,6 +13,9 @@ interface TaskListProps {
   activeStartedAt?: string | null;
   onStartTimer?: (taskId: string) => Promise<void>;
   onStopTimer?: () => Promise<void>;
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onSelectedIdsChange?: (ids: Set<string>) => void;
 }
 
 export function TaskList({
@@ -25,6 +28,9 @@ export function TaskList({
   activeStartedAt,
   onStartTimer,
   onStopTimer,
+  selectionMode = false,
+  selectedIds,
+  onSelectedIdsChange,
 }: TaskListProps) {
   if (isLoading) {
     return <p className="py-8 text-center text-sm text-muted-foreground">Загрузка…</p>;
@@ -36,6 +42,20 @@ export function TaskList({
       </p>
     );
   }
+
+  function toggleSelected(taskId: string) {
+    if (!selectedIds || !onSelectedIdsChange) {
+      return;
+    }
+    const next = new Set(selectedIds);
+    if (next.has(taskId)) {
+      next.delete(taskId);
+    } else {
+      next.add(taskId);
+    }
+    onSelectedIdsChange(next);
+  }
+
   return (
     <div className="space-y-2">
       {tasks.map((task) => (
@@ -49,6 +69,15 @@ export function TaskList({
           activeStartedAt={activeStartedAt ?? null}
           onStartTimer={onStartTimer}
           onStopTimer={onStopTimer}
+          selection={
+            selectionMode && selectedIds && onSelectedIdsChange
+              ? {
+                  selectionMode: true,
+                  isSelected: selectedIds.has(task.id),
+                  onSelectToggle: () => toggleSelected(task.id),
+                }
+              : undefined
+          }
         />
       ))}
     </div>

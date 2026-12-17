@@ -11,6 +11,7 @@ import {
 } from "@/lib/services/recurrenceService";
 import { resolveTagIds } from "@/lib/services/tagService";
 import { taskInclude, type TaskWithRelations } from "@/lib/services/taskInclude";
+import type { BulkUpdateTasksInput } from "@/lib/validation/bulk";
 import type { CreateTaskInput, TaskFiltersInput, UpdateTaskInput } from "@/lib/validation/tasks";
 
 export type { TaskWithRelations } from "@/lib/services/taskInclude";
@@ -173,6 +174,57 @@ function statusTransition(next: TaskStatus | undefined, currentStatus: TaskStatu
     return { status: next, completedAt: new Date() };
   }
   return { status: next, completedAt: currentStatus === "DONE" ? null : undefined };
+}
+
+export async function bulkUpdateTasks(
+  userId: string,
+  input: BulkUpdateTasksInput,
+): Promise<{ updated: number }> {
+  const owned = await db.task.findMany({
+    where: { id: { in: input.taskIds }, project: { area: { userId } } },
+    include: { tags: { include: { tag: true } } },
+  });
+  if (owned.length !== input.taskIds.length) {
+    throw new ValidationError("Некоторые задачи не найдены");
+  }
+  const updates = owned
+    .map((task) => ({ task, data: buildBulkData(task, input) }))
+    .filter((entry) => Object.keys(entry.data).length > 0);
+  if (updates.length > 0) {
+    await db.$transaction(
+      updates.map((entry) => db.task.update({ where: { id: entry.task.id }, data: entry.data })),
+    );
+  }
+  if (input.addTag) {
+    await linkBulkTags(userId, owned, input.addTag);
+  }
+  return { updated: owned.length };
+}
+
+function buildBulkData(task: Task, input: BulkUpdateTasksInput): Prisma.TaskUpdateInput {
+  const data: Prisma.TaskUpdateInput = {};
+  if (input.status) {
+    Object.assign(data, statusTransition(input.status, task.status));
+  }
+  if (input.shiftDueDays === 1 && task.dueAt) {
+    data.dueAt = new Date(task.dueAt.getTime() + 86_400_000);
+  }
+  return data;
+}
+
+async function linkBulkTags(
+  userId: string,
+  tasks: { id: string; tags: { tag: { name: string } }[] }[],
+  tagName: string,
+): Promise<void> {
+  const tagIds = await resolveTagIds(userId, [tagName]);
+  const tagId = tagIds[0];
+  const creates = tasks
+    .filter((task) => !task.tags.some((link) => link.tag.name === tagName))
+    .map((task) => db.taskTag.create({ data: { taskId: task.id, tagId } }));
+  if (creates.length > 0) {
+    await db.$transaction(creates);
+  }
 }
 
 export async function deleteTask(userId: string, taskId: string): Promise<void> {

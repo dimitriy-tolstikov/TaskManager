@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkloadDashboardView } from "@/components/dashboard/WorkloadDashboardView";
 import { GoalsTodaySection } from "@/components/goals/GoalsTodaySection";
 import { type TaskActions } from "@/components/tasks/TaskRow";
 import { TodaySection } from "@/components/today/TodaySection";
@@ -9,6 +10,7 @@ import {
   type GoalsDashboardDto,
   type TaskDto,
 } from "@/lib/apiClient";
+import { useWorkloadDashboard } from "@/lib/hooks/useWorkloadDashboard";
 import { splitTodayTasks } from "@/lib/todayUtils";
 
 interface TodayViewProps {
@@ -28,6 +30,8 @@ export function TodayView({
   dashboard,
   onGoalsChanged,
 }: TodayViewProps) {
+  const { data: workload, isLoading: workloadLoading } = useWorkloadDashboard();
+
   if (isLoading) {
     return <p className="py-8 text-center text-sm text-muted-foreground">Загрузка…</p>;
   }
@@ -42,6 +46,7 @@ export function TodayView({
 
   return (
     <div className="space-y-6">
+      <WorkloadDashboardView data={workload} isLoading={workloadLoading} />
       <GoalsTodaySection dashboard={dashboard} onAck={(id) => void handleAck(id)} />
       <TodaySection
         title="Просроченные"

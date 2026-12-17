@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { forwardRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 
@@ -8,7 +8,10 @@ interface QuickAddProps {
   onAdd: (title: string) => Promise<void>;
 }
 
-export function QuickAdd({ onAdd }: QuickAddProps) {
+export const QuickAdd = forwardRef<HTMLInputElement, QuickAddProps>(function QuickAdd(
+  { onAdd },
+  ref,
+) {
   const [title, setTitle] = useState("");
   const [isAdding, setIsAdding] = useState(false);
 
@@ -27,6 +30,7 @@ export function QuickAdd({ onAdd }: QuickAddProps) {
 
   return (
     <Input
+      ref={ref}
       value={title}
       onChange={(event) => setTitle(event.target.value)}
       onKeyDown={handleKeyDown}
@@ -35,4 +39,4 @@ export function QuickAdd({ onAdd }: QuickAddProps) {
       disabled={isAdding}
     />
   );
-}
+});

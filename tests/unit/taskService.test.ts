@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
-import { createTask, listTasks, updateTask } from "@/lib/services/taskService";
+import { bulkUpdateTasks, createTask, listTasks, updateTask } from "@/lib/services/taskService";
 
 vi.mock("@/lib/db", () => ({
   db: {
+    $transaction: vi.fn((ops: unknown[]) => Promise.all(ops as Promise<unknown>[])),
     task: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+    },
+    taskTag: {
+      create: vi.fn(),
     },
     project: {
       findFirst: vi.fn(),
@@ -34,6 +38,7 @@ const projectCreate = vi.mocked(db.project.create);
 const areaFindFirst = vi.mocked(db.area.findFirst);
 const areaCreate = vi.mocked(db.area.create);
 const tagUpsert = vi.mocked(db.tag.upsert);
+const taskTagCreate = vi.mocked(db.taskTag.create);
 
 const userId = "user-1";
 const ownedProject = {
@@ -192,6 +197,16 @@ describe("listTasks", () => {
     });
   });
 
+  it("searches description case-insensitively together with title", async () => {
+    await listTasks(userId, { q: "readme" });
+
+    const where = taskFindMany.mock.calls[0][0]?.where as { OR?: unknown[] };
+    expect(where.OR).toEqual([
+      { title: { contains: "readme", mode: "insensitive" } },
+      { description: { contains: "readme", mode: "insensitive" } },
+    ]);
+  });
+
   it("filters by due date range", async () => {
     const dueFrom = new Date("2026-08-17T00:00:00.000Z");
     const dueTo = new Date("2026-08-23T23:59:59.999Z");
@@ -201,5 +216,53 @@ describe("listTasks", () => {
     expect(taskFindMany.mock.calls[0][0]?.where).toMatchObject({
       dueAt: { gte: dueFrom, lte: dueTo },
     });
+  });
+});
+
+describe("bulkUpdateTasks", () => {
+  const bulkTask = {
+    id: "task-bulk",
+    projectId: ownedProject.id,
+    title: "Bulk",
+    status: "TODO",
+    priority: "MED",
+    completedAt: null,
+    dueAt: new Date("2026-08-20T12:00:00.000Z"),
+    tags: [{ tag: { id: "tag-1", name: "old" } }],
+  };
+
+  it("updates status for owned tasks", async () => {
+    taskFindMany.mockResolvedValue(as([bulkTask]));
+    taskUpdate.mockResolvedValue(as({ id: bulkTask.id }));
+
+    const result = await bulkUpdateTasks(userId, {
+      taskIds: [bulkTask.id],
+      status: "IN_PROGRESS",
+    });
+
+    expect(result.updated).toBe(1);
+    expect(taskUpdate.mock.calls[0][0].data.status).toBe("IN_PROGRESS");
+  });
+
+  it("adds a tag without replacing existing tags", async () => {
+    taskFindMany.mockResolvedValue(as([bulkTask]));
+    tagUpsert.mockResolvedValue(as({ id: "tag-new" }));
+    taskTagCreate.mockResolvedValue(as({}));
+
+    await bulkUpdateTasks(userId, { taskIds: [bulkTask.id], addTag: "новый" });
+
+    expect(taskTagCreate).toHaveBeenCalledWith({
+      data: { taskId: bulkTask.id, tagId: "tag-new" },
+    });
+  });
+
+  it("shifts due date by one day", async () => {
+    taskFindMany.mockResolvedValue(as([bulkTask]));
+    taskUpdate.mockResolvedValue(as({ id: bulkTask.id }));
+
+    await bulkUpdateTasks(userId, { taskIds: [bulkTask.id], shiftDueDays: 1 });
+
+    const dueAt = taskUpdate.mock.calls[0][0].data.dueAt as Date;
+    expect(dueAt.toISOString()).toBe("2026-08-21T12:00:00.000Z");
   });
 });

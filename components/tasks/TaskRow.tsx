@@ -31,12 +31,32 @@ interface TaskRowTimerProps {
   onStopTimer: () => Promise<void>;
 }
 
+interface TaskRowSelectionProps {
+  selectionMode: boolean;
+  isSelected: boolean;
+  onSelectToggle: () => void;
+}
+
 interface TaskRowProps extends TaskActions, Partial<TaskRowTimerProps> {
   task: TaskDto;
   areaColor?: string;
+  selection?: TaskRowSelectionProps;
 }
 
 const priorityVariant = { LOW: "outline", MED: "secondary", HIGH: "destructive" } as const;
+
+function TaskRowTags({ task }: { task: TaskDto }) {
+  return (
+    <>
+      {task.tags.map(({ tag }) => (
+        <Badge key={tag.id} variant="outline">
+          {tag.name}
+        </Badge>
+      ))}
+      <Badge variant={priorityVariant[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
+    </>
+  );
+}
 
 export function TaskRow({
   task,
@@ -49,6 +69,7 @@ export function TaskRow({
   actualMin,
   onStartTimer,
   onStopTimer,
+  selection,
 }: TaskRowProps) {
   const isDone = task.status === "DONE";
   const doneSubtasks = task.subtasks.filter((subtask) => subtask.done).length;
@@ -61,6 +82,15 @@ export function TaskRow({
       onKeyDown={(event) => event.key === "Enter" && onOpen(task)}
       className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 hover:bg-muted/50"
     >
+      {selection?.selectionMode && (
+        <span onClick={(event) => event.stopPropagation()}>
+          <Checkbox
+            checked={selection.isSelected}
+            onCheckedChange={() => selection.onSelectToggle()}
+            aria-label="Выбрать задачу"
+          />
+        </span>
+      )}
       <span onClick={(event) => event.stopPropagation()}>
         <Checkbox
           checked={isDone}
@@ -107,12 +137,7 @@ export function TaskRow({
           onStop={onStopTimer}
         />
       )}
-      {task.tags.map(({ tag }) => (
-        <Badge key={tag.id} variant="outline">
-          {tag.name}
-        </Badge>
-      ))}
-      <Badge variant={priorityVariant[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
+      <TaskRowTags task={task} />
       <span onClick={(event) => event.stopPropagation()}>
         <DropdownMenu>
           <DropdownMenuTrigger

@@ -1,6 +1,7 @@
 "use client";
 
-import { MoreHorizontal, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, MoreHorizontal, Plus } from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,8 @@ import {
   type ProjectDto,
   type TaskFilterState,
 } from "@/lib/apiClient";
+import { applyJobSearchTemplate } from "@/lib/client/templatesClient";
+import { jobSearchTemplate } from "@/lib/templates/jobSearch";
 import { cn } from "@/lib/utils";
 
 interface SidebarDialogs {
@@ -34,17 +37,86 @@ interface SidebarAreaProps {
 const itemClass =
   "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-muted";
 
-export function SidebarArea({ area, filters, onSelect, onDataChanged, dialogs }: SidebarAreaProps) {
-  async function handleDeleteArea() {
-    if (window.confirm(`Удалить направление «${area.name}» со всеми проектами и задачами?`)) {
-      await deleteArea(area.id);
+function SidebarProjectRow({
+  project,
+  areaId,
+  filters,
+  onSelect,
+  onDataChanged,
+  dialogs,
+}: {
+  project: ProjectDto;
+  areaId: string;
+  filters: TaskFilterState;
+  onSelect: (areaId?: string, projectId?: string) => void;
+  onDataChanged: () => Promise<void>;
+  dialogs: SidebarDialogs;
+}) {
+  async function handleDeleteProject() {
+    if (window.confirm(`Удалить проект «${project.name}» со всеми задачами?`)) {
+      await deleteProject(project.id);
       await onDataChanged();
     }
   }
 
-  async function handleDeleteProject(project: ProjectDto) {
-    if (window.confirm(`Удалить проект «${project.name}» со всеми задачами?`)) {
-      await deleteProject(project.id);
+  async function handleApplyTemplate() {
+    const message = `Добавить шаблон «${jobSearchTemplate.label}» в проект «${project.name}»?`;
+    if (!window.confirm(message)) {
+      return;
+    }
+    const result = await applyJobSearchTemplate(project.id);
+    window.alert(`Создано задач: ${result.count}`);
+    await onDataChanged();
+  }
+
+  return (
+    <div className="group/project flex items-center gap-1">
+      <button
+        type="button"
+        className={cn(itemClass, filters.projectId === project.id && "bg-muted")}
+        onClick={() => onSelect(areaId, project.id)}
+      >
+        <span className="flex-1 truncate text-muted-foreground">{project.name}</span>
+      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="opacity-0 group-hover/project:opacity-100"
+              aria-label="Меню проекта"
+            />
+          }
+        >
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onClick={() => dialogs.openProjectDialog(areaId, project)}>
+            Редактировать
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void handleApplyTemplate()}>
+            Шаблон: {jobSearchTemplate.label}
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => void handleDeleteProject()}>
+            Удалить
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+export function SidebarArea({ area, filters, onSelect, onDataChanged, dialogs }: SidebarAreaProps) {
+  const activeProjects = area.projects.filter((project) => !project.archived);
+  const archivedProjects = area.projects.filter((project) => project.archived);
+  const [archiveOpen, setArchiveOpen] = useState(
+    archivedProjects.some((project) => project.id === filters.projectId),
+  );
+
+  async function handleDeleteArea() {
+    if (window.confirm(`Удалить направление «${area.name}» со всеми проектами и задачами?`)) {
+      await deleteArea(area.id);
       await onDataChanged();
     }
   }
@@ -80,42 +152,45 @@ export function SidebarArea({ area, filters, onSelect, onDataChanged, dialogs }:
         </DropdownMenu>
       </div>
       <div className="ml-4">
-        {area.projects.map((project) => (
-          <div key={project.id} className="group/project flex items-center gap-1">
+        {activeProjects.map((project) => (
+          <SidebarProjectRow
+            key={project.id}
+            project={project}
+            areaId={area.id}
+            filters={filters}
+            onSelect={onSelect}
+            onDataChanged={onDataChanged}
+            dialogs={dialogs}
+          />
+        ))}
+        {archivedProjects.length > 0 && (
+          <div className="mt-1">
             <button
               type="button"
-              className={cn(itemClass, filters.projectId === project.id && "bg-muted")}
-              onClick={() => onSelect(area.id, project.id)}
+              className={cn(itemClass, "text-xs text-muted-foreground")}
+              onClick={() => setArchiveOpen((open) => !open)}
             >
-              <span className="flex-1 truncate text-muted-foreground">{project.name}</span>
+              {archiveOpen ? (
+                <ChevronDown className="size-3.5 shrink-0" />
+              ) : (
+                <ChevronRight className="size-3.5 shrink-0" />
+              )}
+              <span>Архив ({archivedProjects.length})</span>
             </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    className="opacity-0 group-hover/project:opacity-100"
-                    aria-label="Меню проекта"
-                  />
-                }
-              >
-                <MoreHorizontal />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => dialogs.openProjectDialog(area.id, project)}>
-                  Переименовать
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => void handleDeleteProject(project)}
-                >
-                  Удалить
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {archiveOpen &&
+              archivedProjects.map((project) => (
+                <SidebarProjectRow
+                  key={project.id}
+                  project={project}
+                  areaId={area.id}
+                  filters={filters}
+                  onSelect={onSelect}
+                  onDataChanged={onDataChanged}
+                  dialogs={dialogs}
+                />
+              ))}
           </div>
-        ))}
+        )}
         <button
           type="button"
           className={cn(itemClass, "text-muted-foreground")}

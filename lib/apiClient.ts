@@ -126,7 +126,13 @@ export const deleteArea = (id: string) =>
 export const createProject = (input: { name: string; areaId: string }) =>
   request<ProjectDto>("/api/projects", { method: "POST", body: JSON.stringify(input) });
 
-export const updateProject = (id: string, input: { name?: string }) =>
+export const importData = (bundle: unknown, mode: "merge" | "replace") =>
+  request<{ ok: boolean }>(`/api/import?mode=${mode}`, {
+    method: "POST",
+    body: JSON.stringify(bundle),
+  });
+
+export const updateProject = (id: string, input: { name?: string; archived?: boolean }) =>
   request<ProjectDto>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(input) });
 
 export const deleteProject = (id: string) =>
@@ -290,6 +296,8 @@ export interface UserProfileDto {
   email: string;
   name: string;
   theme: string;
+  digestEnabled: boolean;
+  digestHour: number;
 }
 
 export const getActiveTimer = () => request<ActiveTimeEntryDto | null>("/api/time/active");
@@ -322,6 +330,12 @@ export const updateUserTheme = (theme: "light" | "dark" | "system") =>
   request<UserProfileDto>("/api/user/theme", {
     method: "PATCH",
     body: JSON.stringify({ theme }),
+  });
+
+export const updateUserDigest = (input: { digestEnabled: boolean; digestHour: number }) =>
+  request<UserProfileDto>("/api/user/digest", {
+    method: "PATCH",
+    body: JSON.stringify(input),
   });
 
 export const changePassword = (currentPassword: string, newPassword: string) =>
