@@ -1,6 +1,7 @@
-import type { Area, Project, Reminder, Subtask, Tag } from "@prisma/client";
+import type { Area, Project, Reminder, Subtask, Tag, TimeEntry } from "@prisma/client";
 
 import type {
+  ActiveTimeEntryDto,
   AreaDto,
   GoalDashboardEntryDto,
   GoalDto,
@@ -11,11 +12,14 @@ import type {
   SubtaskDto,
   TagDto,
   TaskDto,
+  TaskTimeSummaryDto,
+  TimeEntryDto,
 } from "@/lib/apiClient";
 import type { AreaWithProjects } from "@/lib/services/areaService";
 import type { DashboardEntry, GoalsDashboard } from "@/lib/services/goalDashboardService";
 import type { GoalWithTargets } from "@/lib/services/goalService";
 import type { TaskWithRelations } from "@/lib/services/taskInclude";
+import type { ActiveTimeEntry, TaskTimeSummary } from "@/lib/services/timeEntryService";
 
 function iso(value: Date | null | undefined): string | null {
   return value ? value.toISOString() : null;
@@ -51,6 +55,36 @@ export function serializeReminder(reminder: Reminder): ReminderDto {
     taskId: reminder.taskId,
     offsetMin: reminder.offsetMin,
     sentAt: iso(reminder.sentAt),
+  };
+}
+
+export function serializeTimeEntry(entry: TimeEntry): TimeEntryDto {
+  return {
+    id: entry.id,
+    taskId: entry.taskId,
+    startedAt: entry.startedAt.toISOString(),
+    endedAt: iso(entry.endedAt),
+    durationMin: entry.durationMin,
+  };
+}
+
+export function serializeActiveTimeEntry(entry: ActiveTimeEntry): ActiveTimeEntryDto {
+  return {
+    id: entry.id,
+    taskId: entry.taskId,
+    userId: entry.userId,
+    startedAt: entry.startedAt.toISOString(),
+    endedAt: iso(entry.endedAt),
+    durationMin: entry.durationMin,
+    task: entry.task,
+  };
+}
+
+export function serializeTaskTimeSummary(summary: TaskTimeSummary): TaskTimeSummaryDto {
+  return {
+    entries: summary.entries.map(serializeTimeEntry),
+    totalMin: summary.totalMin,
+    estimateMin: summary.estimateMin,
   };
 }
 

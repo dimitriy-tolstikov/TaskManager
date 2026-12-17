@@ -1,11 +1,15 @@
 import {
+  serializeActiveTimeEntry,
   serializeArea,
   serializeGoal,
   serializeGoalsDashboard,
   serializeProject,
+  serializeReminder,
   serializeSubtask,
   serializeTag,
   serializeTask,
+  serializeTaskTimeSummary,
+  serializeTimeEntry,
 } from "@/lib/mcp/serialize";
 import { createArea, deleteArea, listAreas, updateArea } from "@/lib/services/areaService";
 import { getDashboard } from "@/lib/services/goalDashboardService";
@@ -22,9 +26,17 @@ import {
   listProjects,
   updateProject,
 } from "@/lib/services/projectService";
+import { addReminder, deleteReminder, listReminders } from "@/lib/services/reminderService";
 import { addSubtask, deleteSubtask, updateSubtask } from "@/lib/services/subtaskService";
 import { createTag, listTags } from "@/lib/services/tagService";
 import { createTask, deleteTask, getTask, listTasks, updateTask } from "@/lib/services/taskService";
+import {
+  addManualEntry,
+  findActiveTimer,
+  listEntriesForTask,
+  startTimer,
+  stopTimer,
+} from "@/lib/services/timeEntryService";
 
 import type { TaskManagerBackend } from "./types.js";
 
@@ -117,6 +129,34 @@ export const directServiceBackend: TaskManagerBackend = {
   },
   async ackGoalInstance(userId, instanceId) {
     await acknowledgeInstance(userId, instanceId);
+    return { ok: true };
+  },
+
+  async getActiveTimer(userId) {
+    const active = await findActiveTimer(userId);
+    return active ? serializeActiveTimeEntry(active) : null;
+  },
+  async startTimer(userId, taskId) {
+    return serializeActiveTimeEntry(await startTimer(userId, taskId));
+  },
+  async stopTimer(userId) {
+    return serializeTimeEntry(await stopTimer(userId));
+  },
+  async addManualTimeEntry(userId, taskId, input) {
+    return serializeTimeEntry(await addManualEntry(userId, taskId, input));
+  },
+  async getTaskTime(userId, taskId) {
+    return serializeTaskTimeSummary(await listEntriesForTask(userId, taskId));
+  },
+
+  async listReminders(userId, taskId) {
+    return (await listReminders(userId, taskId)).map(serializeReminder);
+  },
+  async addReminder(userId, taskId, input) {
+    return serializeReminder(await addReminder(userId, taskId, input));
+  },
+  async deleteReminder(userId, reminderId) {
+    await deleteReminder(userId, reminderId);
     return { ok: true };
   },
 };

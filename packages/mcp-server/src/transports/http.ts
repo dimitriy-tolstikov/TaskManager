@@ -1,3 +1,4 @@
+import { resolveTaskManagerBackend } from "../backend/resolveBackend.js";
 import { createTaskManagerMcpServer } from "../createServer.js";
 
 const DEFAULT_PORT = 3100;
@@ -9,7 +10,7 @@ const DEFAULT_PORT = 3100;
 export async function runHttpTransport(): Promise<void> {
   const port = Number(process.env.MCP_HTTP_PORT ?? DEFAULT_PORT);
   const host = process.env.MCP_HTTP_HOST ?? "127.0.0.1";
-  const server = createTaskManagerMcpServer();
+  const server = createTaskManagerMcpServer(resolveTaskManagerBackend());
 
   console.warn(
     `[taskmanager-mcp] HTTP transport on ${host}:${port} is a skeleton — use stdio for local Cursor.`,

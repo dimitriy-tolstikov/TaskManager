@@ -13,6 +13,7 @@ const DELETE_TOOLS = new Set([
   "taskmanager_delete_task",
   "taskmanager_delete_subtask",
   "taskmanager_delete_goal",
+  "taskmanager_delete_reminder",
 ]);
 
 type ToolHandler<Input> = (ctx: { userId: string; input: Input }) => Promise<unknown>;
