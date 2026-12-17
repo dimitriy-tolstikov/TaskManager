@@ -9,9 +9,23 @@ interface TaskListProps {
   onToggle: (task: TaskDto) => void;
   onOpen: (task: TaskDto) => void;
   onDelete: (task: TaskDto) => void;
+  activeTaskId?: string | null;
+  activeStartedAt?: string | null;
+  onStartTimer?: (taskId: string) => Promise<void>;
+  onStopTimer?: () => Promise<void>;
 }
 
-export function TaskList({ tasks, isLoading, onToggle, onOpen, onDelete }: TaskListProps) {
+export function TaskList({
+  tasks,
+  isLoading,
+  onToggle,
+  onOpen,
+  onDelete,
+  activeTaskId,
+  activeStartedAt,
+  onStartTimer,
+  onStopTimer,
+}: TaskListProps) {
   if (isLoading) {
     return <p className="py-8 text-center text-sm text-muted-foreground">Загрузка…</p>;
   }
@@ -31,6 +45,10 @@ export function TaskList({ tasks, isLoading, onToggle, onOpen, onDelete }: TaskL
           onToggle={onToggle}
           onOpen={onOpen}
           onDelete={onDelete}
+          activeTaskId={activeTaskId ?? null}
+          activeStartedAt={activeStartedAt ?? null}
+          onStartTimer={onStartTimer}
+          onStopTimer={onStopTimer}
         />
       ))}
     </div>

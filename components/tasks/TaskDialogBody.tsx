@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 
+import { ReminderList } from "@/components/tasks/ReminderList";
 import { SubtaskList } from "@/components/tasks/SubtaskList";
 import { TaskFormFields, type TaskFormState } from "@/components/tasks/TaskFormFields";
+import { TaskTimeSection } from "@/components/tasks/TaskTimeSection";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { deleteTask, updateTask, type AreaDto, type TaskDto } from "@/lib/apiClient";
@@ -15,6 +17,10 @@ interface TaskDialogBodyProps {
   areas: AreaDto[];
   onClose: () => void;
   onChanged: () => Promise<void>;
+  activeTaskId: string | null;
+  activeStartedAt: string | null;
+  onStartTimer: (taskId: string) => Promise<void>;
+  onStopTimer: () => Promise<void>;
 }
 
 function toFormState(task: TaskDto): TaskFormState {
@@ -31,7 +37,16 @@ function toFormState(task: TaskDto): TaskFormState {
   };
 }
 
-export function TaskDialogBody({ task, areas, onClose, onChanged }: TaskDialogBodyProps) {
+export function TaskDialogBody({
+  task,
+  areas,
+  onClose,
+  onChanged,
+  activeTaskId,
+  activeStartedAt,
+  onStartTimer,
+  onStopTimer,
+}: TaskDialogBodyProps) {
   const [form, setForm] = useState<TaskFormState>(() => toFormState(task));
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -79,7 +94,16 @@ export function TaskDialogBody({ task, areas, onClose, onChanged }: TaskDialogBo
   return (
     <div className="space-y-4">
       <TaskFormFields value={form} areas={areas} onChange={patch} />
+      <TaskTimeSection
+        task={task}
+        activeTaskId={activeTaskId}
+        activeStartedAt={activeStartedAt}
+        onStart={onStartTimer}
+        onStop={onStopTimer}
+        onChanged={onChanged}
+      />
       <SubtaskList task={task} onChanged={onChanged} />
+      <ReminderList task={task} onChanged={onChanged} />
       {error && <p className="text-sm text-destructive">{error}</p>}
       <DialogFooter>
         <Button variant="destructive" onClick={handleDelete}>

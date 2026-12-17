@@ -1,12 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 
+import { processDueReminders } from "../../lib/services/reminderService";
+
 const prisma = new PrismaClient();
 const TICK_INTERVAL_MS = 60_000;
 
 async function tick(): Promise<void> {
-  // Real push delivery lands in M4; for now we only verify DB connectivity.
-  const pendingReminders = await prisma.reminder.count({ where: { sentAt: null } });
-  console.log(`[worker] tick ${new Date().toISOString()} pendingReminders=${pendingReminders}`);
+  const sent = await processDueReminders();
+  console.log(`[worker] tick ${new Date().toISOString()} remindersSent=${sent}`);
 }
 
 async function main(): Promise<void> {

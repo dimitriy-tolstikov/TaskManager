@@ -2,7 +2,7 @@
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export type TaskView = "list" | "kanban" | "today" | "calendar" | "goals";
+export type TaskView = "list" | "kanban" | "today" | "calendar" | "goals" | "time";
 
 interface ViewTabsProps {
   view: TaskView;
@@ -18,6 +18,7 @@ export function ViewTabs({ view, onChange }: ViewTabsProps) {
         <TabsTrigger value="today">Сегодня</TabsTrigger>
         <TabsTrigger value="calendar">Календарь</TabsTrigger>
         <TabsTrigger value="goals">Цели</TabsTrigger>
+        <TabsTrigger value="time">Время</TabsTrigger>
       </TabsList>
     </Tabs>
   );

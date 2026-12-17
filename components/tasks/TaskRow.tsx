@@ -2,6 +2,7 @@
 
 import { MoreHorizontal, Repeat } from "lucide-react";
 
+import { TaskTimerControl } from "@/components/tasks/TaskTimerControl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { TaskDto } from "@/lib/apiClient";
 import { formatDueDate, isOverdue, PRIORITY_LABELS } from "@/lib/taskUtils";
+import { formatDurationMin } from "@/lib/timeUtils";
 import { cn } from "@/lib/utils";
 
 export interface TaskActions {
@@ -21,14 +23,33 @@ export interface TaskActions {
   onDelete: (task: TaskDto) => void;
 }
 
-interface TaskRowProps extends TaskActions {
+interface TaskRowTimerProps {
+  activeTaskId: string | null;
+  activeStartedAt: string | null;
+  actualMin?: number;
+  onStartTimer: (taskId: string) => Promise<void>;
+  onStopTimer: () => Promise<void>;
+}
+
+interface TaskRowProps extends TaskActions, Partial<TaskRowTimerProps> {
   task: TaskDto;
   areaColor?: string;
 }
 
 const priorityVariant = { LOW: "outline", MED: "secondary", HIGH: "destructive" } as const;
 
-export function TaskRow({ task, areaColor, onToggle, onOpen, onDelete }: TaskRowProps) {
+export function TaskRow({
+  task,
+  areaColor,
+  onToggle,
+  onOpen,
+  onDelete,
+  activeTaskId,
+  activeStartedAt,
+  actualMin,
+  onStartTimer,
+  onStopTimer,
+}: TaskRowProps) {
   const isDone = task.status === "DONE";
   const doneSubtasks = task.subtasks.filter((subtask) => subtask.done).length;
 
@@ -69,8 +90,23 @@ export function TaskRow({ task, areaColor, onToggle, onOpen, onDelete }: TaskRow
           {task.recurrence && (
             <Repeat className="size-3.5 shrink-0" aria-label="Повторяющаяся задача" />
           )}
+          {task.estimateMin !== null && actualMin !== undefined && (
+            <span>
+              · {formatDurationMin(actualMin)} / {formatDurationMin(task.estimateMin)}
+            </span>
+          )}
         </div>
       </div>
+      {onStartTimer && onStopTimer && (
+        <TaskTimerControl
+          taskId={task.id}
+          compact
+          isActive={activeTaskId === task.id}
+          startedAt={activeTaskId === task.id ? (activeStartedAt ?? null) : null}
+          onStart={onStartTimer}
+          onStop={onStopTimer}
+        />
+      )}
       {task.tags.map(({ tag }) => (
         <Badge key={tag.id} variant="outline">
           {tag.name}

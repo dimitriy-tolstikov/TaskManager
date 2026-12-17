@@ -4,6 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
+import { updateUserTheme } from "@/lib/apiClient";
 
 type Theme = "dark" | "light";
 
@@ -28,8 +29,30 @@ function getServerSnapshot(): Theme {
   return "dark";
 }
 
-export function ThemeToggle() {
+function resolveStoredTheme(stored: string | null): Theme {
+  if (stored === "light" || stored === "dark") {
+    return stored;
+  }
+  if (stored === "system" && window.matchMedia("(prefers-color-scheme: light)").matches) {
+    return "light";
+  }
+  return "dark";
+}
+
+interface ThemeToggleProps {
+  initialTheme?: string;
+}
+
+export function ThemeToggle({ initialTheme }: ThemeToggleProps) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  useEffect(() => {
+    if (initialTheme) {
+      const resolved = resolveStoredTheme(initialTheme);
+      localStorage.setItem("theme", resolved);
+      window.dispatchEvent(new Event(THEME_EVENT));
+    }
+  }, [initialTheme]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -38,8 +61,8 @@ export function ThemeToggle() {
   function toggle() {
     const next: Theme = theme === "dark" ? "light" : "dark";
     localStorage.setItem("theme", next);
-    // The native storage event does not fire in the tab that wrote the value.
     window.dispatchEvent(new Event(THEME_EVENT));
+    void updateUserTheme(next).catch(() => undefined);
   }
 
   return (

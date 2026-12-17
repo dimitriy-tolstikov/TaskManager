@@ -3,8 +3,11 @@
 import { useState } from "react";
 
 import { AreaFormDialog } from "@/components/areas/AreaFormDialog";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { ExportMenu } from "@/components/layout/ExportMenu";
 import { SidebarArea } from "@/components/layout/SidebarArea";
+import { PushSubscribePanel } from "@/components/notifications/PushSubscribePanel";
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
 import { Button } from "@/components/ui/button";
 import type { AreaDto, ProjectDto, TaskFilterState } from "@/lib/apiClient";
@@ -67,6 +70,9 @@ export function AppSidebar({
           />
         ))}
       </nav>
+      <PushSubscribePanel />
+      <ChangePasswordDialog />
+      <ExportMenu />
       <Button variant="outline" size="sm" onClick={() => setAreaDialog({ area: null })}>
         + Направление
       </Button>
