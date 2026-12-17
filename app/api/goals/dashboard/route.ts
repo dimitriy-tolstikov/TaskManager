@@ -4,8 +4,8 @@ import { getSession } from "@/lib/auth";
 import { errorResponse, unauthorizedResponse } from "@/lib/http";
 import { getDashboard } from "@/lib/services/goalDashboardService";
 
-export async function GET() {
-  const session = await getSession();
+export async function GET(request: Request) {
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

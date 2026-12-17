@@ -10,7 +10,7 @@ interface RouteParams {
 }
 
 export async function POST(request: Request, { params }: RouteParams) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

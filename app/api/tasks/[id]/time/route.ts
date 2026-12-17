@@ -9,8 +9,8 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-export async function GET(_request: Request, { params }: RouteParams) {
-  const session = await getSession();
+export async function GET(request: Request, { params }: RouteParams) {
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }
@@ -23,7 +23,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 }
 
 export async function POST(request: Request, { params }: RouteParams) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

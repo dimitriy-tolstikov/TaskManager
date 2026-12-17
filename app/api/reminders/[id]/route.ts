@@ -8,8 +8,8 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-export async function DELETE(_request: Request, { params }: RouteParams) {
-  const session = await getSession();
+export async function DELETE(request: Request, { params }: RouteParams) {
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

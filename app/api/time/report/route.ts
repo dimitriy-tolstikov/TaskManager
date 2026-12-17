@@ -6,7 +6,7 @@ import { getTimeReport } from "@/lib/services/timeEntryService";
 import { timeReportQuerySchema } from "@/lib/validation/time";
 
 export async function GET(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

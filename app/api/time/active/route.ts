@@ -5,8 +5,8 @@ import { errorResponse, unauthorizedResponse } from "@/lib/http";
 import { findActiveTimer, startTimer, stopTimer } from "@/lib/services/timeEntryService";
 import { startTimerSchema } from "@/lib/validation/time";
 
-export async function GET() {
-  const session = await getSession();
+export async function GET(request: Request) {
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }
@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }
@@ -30,8 +30,8 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
-  const session = await getSession();
+export async function DELETE(request: Request) {
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

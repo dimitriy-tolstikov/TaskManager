@@ -6,7 +6,7 @@ import { updateUserTheme } from "@/lib/services/userService";
 import { themeSchema } from "@/lib/validation/user";
 
 export async function PATCH(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

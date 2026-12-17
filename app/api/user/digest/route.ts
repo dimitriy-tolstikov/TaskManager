@@ -6,7 +6,7 @@ import { updateUserDigestSettings } from "@/lib/services/userService";
 import { digestSettingsSchema } from "@/lib/validation/user";
 
 export async function PATCH(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

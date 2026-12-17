@@ -6,7 +6,7 @@ import { createProject, listProjects } from "@/lib/services/projectService";
 import { createProjectSchema } from "@/lib/validation/projects";
 
 export async function GET(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

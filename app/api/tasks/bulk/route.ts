@@ -6,7 +6,7 @@ import { bulkUpdateTasks } from "@/lib/services/taskService";
 import { bulkUpdateTasksSchema } from "@/lib/validation/bulk";
 
 export async function PATCH(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

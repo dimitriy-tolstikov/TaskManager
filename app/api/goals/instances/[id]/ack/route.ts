@@ -8,8 +8,8 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-export async function POST(_request: Request, { params }: RouteParams) {
-  const session = await getSession();
+export async function POST(request: Request, { params }: RouteParams) {
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

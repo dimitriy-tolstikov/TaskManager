@@ -8,7 +8,7 @@ import { buildExportBundle, buildTasksCsv } from "@/lib/services/exportService";
 const formatSchema = z.enum(["json", "csv"]);
 
 export async function GET(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

@@ -6,7 +6,7 @@ import { createTask, listTasks } from "@/lib/services/taskService";
 import { createTaskSchema, taskFiltersSchema } from "@/lib/validation/tasks";
 
 export async function GET(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request);
   if (!session) {
     return unauthorizedResponse();
   }

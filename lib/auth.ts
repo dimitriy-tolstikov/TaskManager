@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 
+import { verifyApiKey } from "@/lib/services/apiKeyService";
 import {
   createSessionToken,
   SESSION_MAX_AGE_SEC,
@@ -19,11 +20,27 @@ export const sessionCookieOptions = {
   path: "/",
 };
 
-export async function getSession(): Promise<SessionPayload | null> {
+function bearerToken(request?: Request): string | undefined {
+  const header = request?.headers.get("authorization");
+  if (!header?.toLowerCase().startsWith("bearer ")) {
+    return undefined;
+  }
+  return header.slice(7).trim();
+}
+
+export async function getSession(request?: Request): Promise<SessionPayload | null> {
   const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
+  const cookieToken = store.get(SESSION_COOKIE)?.value;
+  if (cookieToken) {
+    return verifySessionToken(cookieToken);
+  }
+
+  const token = bearerToken(request);
   if (!token) {
     return null;
+  }
+  if (token.startsWith("sk_")) {
+    return verifyApiKey(token);
   }
   return verifySessionToken(token);
 }
