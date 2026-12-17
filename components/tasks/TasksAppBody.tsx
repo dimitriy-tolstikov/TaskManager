@@ -2,18 +2,15 @@
 
 import type { RefObject } from "react";
 
-import { GoalsOverdueBadge } from "@/components/goals/GoalsOverdueBadge";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskBulkToolbar } from "@/components/tasks/TaskBulkToolbar";
 import { TaskFiltersPanel } from "@/components/tasks/TaskFiltersPanel";
-import { viewHeading } from "@/components/tasks/tasksAppUtils";
+import { TasksAppHeader } from "@/components/tasks/TasksAppHeader";
 import { TasksAppViewContent } from "@/components/tasks/TasksAppViewContent";
-import { ViewTabs, type TaskView } from "@/components/tasks/ViewTabs";
+import type { TaskView } from "@/components/tasks/ViewTabs";
 import { Button } from "@/components/ui/button";
 import type { AreaDto, TagDto, TaskFilterState } from "@/lib/apiClient";
 import type { CalendarState } from "@/lib/calendarUtils";
-import { groupOverdueGoals } from "@/lib/goalGrouping";
 import type { useGoalsDashboard } from "@/lib/hooks/useGoalsDashboard";
 import type { useTaskActions } from "@/lib/hooks/useTaskActions";
 import type { useTasks } from "@/lib/hooks/useTasks";
@@ -83,6 +80,7 @@ export interface TasksAppBodyProps {
   selectedIds: Set<string>;
   onSelectedIdsChange: (ids: Set<string>) => void;
   onBulkDone: () => Promise<void>;
+  onOpenSidebar?: () => void;
 }
 
 export function TasksAppBody(props: TasksAppBodyProps) {
@@ -115,21 +113,20 @@ export function TasksAppBody(props: TasksAppBodyProps) {
     selectedIds,
     onSelectedIdsChange,
     onBulkDone,
+    onOpenSidebar,
   } = props;
 
   return (
     <main className="flex h-screen flex-1 flex-col gap-3 overflow-y-auto p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">{viewHeading(view, areas, filters)}</h1>
-        <div className="flex items-center gap-3">
-          <GoalsOverdueBadge
-            count={groupOverdueGoals(dashboard.overdue).length}
-            onClick={() => onViewChange("today")}
-          />
-          <ThemeToggle initialTheme={initialTheme} />
-          <ViewTabs view={view} onChange={onViewChange} />
-        </div>
-      </div>
+      <TasksAppHeader
+        view={view}
+        areas={areas}
+        filters={filters}
+        dashboard={dashboard}
+        initialTheme={initialTheme}
+        onViewChange={onViewChange}
+        onOpenSidebar={onOpenSidebar}
+      />
       {view !== "goals" && view !== "time" && <QuickAdd ref={quickAddRef} onAdd={onQuickAdd} />}
       {view !== "today" && view !== "goals" && view !== "time" && (
         <ListFiltersRow

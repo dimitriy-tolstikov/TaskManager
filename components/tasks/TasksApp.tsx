@@ -1,18 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { AppSidebar } from "@/components/layout/AppSidebar";
-import { KeyboardShortcutsDialog } from "@/components/tasks/KeyboardShortcutsDialog";
-import { TaskDialog } from "@/components/tasks/TaskDialog";
+import { MobileSidebarDrawer } from "@/components/layout/MobileSidebarDrawer";
 import { TasksAppBody } from "@/components/tasks/TasksAppBody";
+import { TasksAppOverlays } from "@/components/tasks/TasksAppOverlays";
 import { scopedFilters } from "@/components/tasks/tasksAppUtils";
 import type { TaskView } from "@/components/tasks/ViewTabs";
-import { listTags, type TagDto, type TaskFilterState } from "@/lib/apiClient";
+import { listTags, type TaskFilterState } from "@/lib/apiClient";
 import { initialCalendarState, type CalendarState } from "@/lib/calendarUtils";
 import { useActiveTimer } from "@/lib/hooks/useActiveTimer";
 import { useAreas } from "@/lib/hooks/useAreas";
 import { useGoalsDashboard } from "@/lib/hooks/useGoalsDashboard";
+import { useTagList } from "@/lib/hooks/useTagList";
 import { useTaskActions } from "@/lib/hooks/useTaskActions";
 import { useTaskDialogLink } from "@/lib/hooks/useTaskDialogLink";
 import { useTasks } from "@/lib/hooks/useTasks";
@@ -34,23 +35,19 @@ export function TasksApp({
   const taskFilters = scopedFilters(view, filters, calendar);
   const { tasks, isLoading, refresh: refreshTasks, setTasks } = useTasks(taskFilters);
   const dialog = useTaskDialogLink(tasks);
-  const [tags, setTags] = useState<TagDto[]>([]);
+  const { tags, setTags } = useTagList();
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const refreshData = useCallback(async () => {
     await Promise.all([refreshAreas(), refreshTasks(), refreshGoalsDashboard()]);
     setTags(await listTags());
-  }, [refreshAreas, refreshTasks, refreshGoalsDashboard]);
-
-  useEffect(() => {
-    void listTags().then(setTags);
-  }, []);
+  }, [refreshAreas, refreshTasks, refreshGoalsDashboard, setTags]);
 
   const { active, start, stop } = useActiveTimer();
   const handleStopTimer = useCallback(async () => {
     await stop();
     await refreshTasks();
   }, [stop, refreshTasks]);
-
   const { actions, onQuickAdd, onStatusChange, onMoveToDay } = useTaskActions({
     tasks,
     filters,
@@ -68,8 +65,19 @@ export function TasksApp({
         userEmail={userEmail}
         onFiltersChange={setFilters}
         onDataChanged={refreshData}
+        className="hidden sm:flex"
+      />
+      <MobileSidebarDrawer
+        open={mobileSidebarOpen}
+        areas={areas}
+        filters={filters}
+        userEmail={userEmail}
+        onClose={() => setMobileSidebarOpen(false)}
+        onFiltersChange={setFilters}
+        onDataChanged={refreshData}
       />
       <TasksAppBody
+        onOpenSidebar={() => setMobileSidebarOpen(true)}
         view={view}
         areas={areas}
         filters={filters}
@@ -99,14 +107,12 @@ export function TasksApp({
         onSelectedIdsChange={keyboard.setSelectedIds}
         onBulkDone={refreshTasks}
       />
-      <KeyboardShortcutsDialog
-        open={keyboard.shortcutsOpen}
-        onOpenChange={keyboard.setShortcutsOpen}
-      />
-      <TaskDialog
-        task={dialog.selectedTask}
+      <TasksAppOverlays
+        shortcutsOpen={keyboard.shortcutsOpen}
+        onShortcutsOpenChange={keyboard.setShortcutsOpen}
+        selectedTask={dialog.selectedTask}
         areas={areas}
-        onClose={dialog.closeDialog}
+        onCloseDialog={dialog.closeDialog}
         onChanged={refreshData}
         activeTaskId={active?.taskId ?? null}
         activeStartedAt={active?.startedAt ?? null}

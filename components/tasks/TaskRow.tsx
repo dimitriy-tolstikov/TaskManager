@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { TaskDto } from "@/lib/apiClient";
+import { t } from "@/lib/i18n";
 import { formatDueDate, isOverdue, PRIORITY_LABELS } from "@/lib/taskUtils";
 import { formatDurationMin } from "@/lib/timeUtils";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,32 @@ interface TaskRowProps extends TaskActions, Partial<TaskRowTimerProps> {
 }
 
 const priorityVariant = { LOW: "outline", MED: "secondary", HIGH: "destructive" } as const;
+
+function TaskRowOverflowMenu({ onDelete }: { onDelete: () => void }) {
+  return (
+    <span onClick={(event) => event.stopPropagation()}>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="min-h-11 min-w-11 touch-manipulation sm:min-h-0 sm:min-w-0 sm:size-8"
+              aria-label={t("tasks.taskMenu")}
+            />
+          }
+        >
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            {t("tasks.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
+  );
+}
 
 function TaskRowTags({ task }: { task: TaskDto }) {
   return (
@@ -87,7 +114,7 @@ export function TaskRow({
           <Checkbox
             checked={selection.isSelected}
             onCheckedChange={() => selection.onSelectToggle()}
-            aria-label="Выбрать задачу"
+            aria-label={t("tasks.selectTask")}
           />
         </span>
       )}
@@ -95,7 +122,7 @@ export function TaskRow({
         <Checkbox
           checked={isDone}
           onCheckedChange={() => onToggle(task)}
-          aria-label="Отметить выполненной"
+          aria-label={t("tasks.markDone")}
         />
       </span>
       <div className="min-w-0 flex-1">
@@ -138,20 +165,7 @@ export function TaskRow({
         />
       )}
       <TaskRowTags task={task} />
-      <span onClick={(event) => event.stopPropagation()}>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="ghost" size="icon-xs" aria-label="Меню задачи" />}
-          >
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem variant="destructive" onClick={() => onDelete(task)}>
-              Удалить
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </span>
+      <TaskRowOverflowMenu onDelete={() => onDelete(task)} />
     </div>
   );
 }

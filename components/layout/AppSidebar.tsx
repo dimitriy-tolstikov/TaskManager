@@ -11,6 +11,7 @@ import { PushSubscribePanel } from "@/components/notifications/PushSubscribePane
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
 import { Button } from "@/components/ui/button";
 import type { AreaDto, ProjectDto, TaskFilterState } from "@/lib/apiClient";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface AppSidebarProps {
@@ -19,6 +20,8 @@ interface AppSidebarProps {
   userEmail: string;
   onFiltersChange: (filters: TaskFilterState) => void;
   onDataChanged: () => Promise<void>;
+  className?: string;
+  onNavigate?: () => void;
 }
 
 type AreaDialogState = { area: AreaDto | null } | null;
@@ -30,16 +33,24 @@ export function AppSidebar({
   userEmail,
   onFiltersChange,
   onDataChanged,
+  className,
+  onNavigate,
 }: AppSidebarProps) {
   const [areaDialog, setAreaDialog] = useState<AreaDialogState>(null);
   const [projectDialog, setProjectDialog] = useState<ProjectDialogState>(null);
 
   function handleSelect(areaId?: string, projectId?: string) {
     onFiltersChange({ ...filters, areaId, projectId });
+    onNavigate?.();
   }
 
   return (
-    <aside className="flex h-screen w-64 shrink-0 flex-col gap-2 border-r border-border p-3">
+    <aside
+      className={cn(
+        "flex h-screen w-64 shrink-0 flex-col gap-2 border-r border-border bg-background p-3",
+        className,
+      )}
+    >
       <div className="flex items-center justify-between gap-2 px-1">
         <span className="truncate text-sm text-muted-foreground">{userEmail}</span>
         <LogoutButton />
@@ -52,7 +63,7 @@ export function AppSidebar({
         )}
         onClick={() => handleSelect()}
       >
-        Все задачи
+        {t("sidebar.allTasks")}
       </button>
       <nav className="flex-1 overflow-y-auto">
         {areas.map((area) => (
@@ -74,7 +85,7 @@ export function AppSidebar({
       <ChangePasswordDialog />
       <ExportMenu />
       <Button variant="outline" size="sm" onClick={() => setAreaDialog({ area: null })}>
-        + Направление
+        {t("sidebar.addArea")}
       </Button>
       {areaDialog && (
         <AreaFormDialog

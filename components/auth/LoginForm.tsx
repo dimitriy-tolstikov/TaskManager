@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { t } from "@/lib/i18n";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 
 export function LoginForm() {
@@ -38,7 +39,7 @@ export function LoginForm() {
       return;
     }
     const body = (await response.json()) as { error?: string };
-    setServerError(body.error ?? "Что-то пошло не так");
+    setServerError(body.error ?? t("auth.genericError"));
   }
 
   return (
@@ -49,7 +50,7 @@ export function LoginForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{t("auth.email")}</FormLabel>
               <FormControl>
                 <Input type="email" autoComplete="email" {...field} />
               </FormControl>
@@ -62,7 +63,7 @@ export function LoginForm() {
           name="password"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Пароль</FormLabel>
+              <FormLabel>{t("auth.password")}</FormLabel>
               <FormControl>
                 <Input type="password" autoComplete="current-password" {...field} />
               </FormControl>
@@ -72,7 +73,7 @@ export function LoginForm() {
         />
         {serverError && <p className="text-sm text-destructive">{serverError}</p>}
         <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-          Войти
+          {t("auth.submitLogin")}
         </Button>
       </form>
     </Form>
