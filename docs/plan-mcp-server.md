@@ -1,6 +1,6 @@
 # План MCP-сервера для Task Manager
 
-Статус: v1.0 — согласовано как проектная спецификация, реализация не начата
+Статус: v1.1 — MCP v0 в `packages/mcp-server`; P3: HTTP backend, time/reminder tools, API keys
 
 Основание: `docs/requirements.md`, `docs/plan.md`, `docs/code-style.md`, обзор кодовой базы (декабрь 2026).
 
@@ -10,17 +10,20 @@
 
 ### A.1. Текущее состояние
 
-Task Manager — monorepo Next.js 16 (App Router): UI на React 19, API в route handlers, бизнес-логика в `lib/services/*`, PostgreSQL через Prisma 6. Аутентификация: email + bcrypt, JWT в httpOnly cookie (`lib/auth.ts`). Отдельный процесс `worker/` (пока заглушка напоминаний).
+Task Manager — monorepo Next.js 16 (App Router): UI на React 19, API в route handlers, бизнес-логика в `lib/services/*`, PostgreSQL через Prisma 6. Аутентификация: cookie JWT и `Authorization: Bearer` (JWT или `sk_` API keys). Процессы `worker/` и `packages/mcp-server` (stdio / задел HTTP).
 
-| Область                                               | Статус                        |
-| ----------------------------------------------------- | ----------------------------- |
-| Areas, Projects, Tasks, Subtasks, Tags                | Готово                        |
-| Kanban, Today, Calendar, повторяющиеся задачи (rrule) | Готово                        |
-| Цели (Goals), dashboard, ack просроченных             | Готово (`docs/plan-goals.md`) |
-| Напоминания, Web Push, service worker                 | Модели в schema, логика ~M4   |
-| Time tracking, отчёты                                 | Модели в schema, сервисов нет |
-| Экспорт JSON/CSV, смена пароля                        | Не реализовано                |
-| Тема `User.theme`                                     | Только `localStorage` в UI    |
+| Область                                               | Статус                            |
+| ----------------------------------------------------- | --------------------------------- |
+| Areas, Projects, Tasks, Subtasks, Tags                | Готово                            |
+| Kanban, Today, Calendar, повторяющиеся задачи (rrule) | Готово                            |
+| Цели (Goals), dashboard, ack просроченных             | Готово (`docs/plan-goals.md`)     |
+| Напоминания, Web Push, service worker                 | Готово                            |
+| Time tracking, отчёты                                 | Готово (`timeEntryService`)       |
+| Экспорт JSON/CSV, iCal (`GET /api/export/ics`)        | Готово                            |
+| MCP-сервер (tools, direct + HTTP backend)             | Готово (`docs/mcp-setup.md`)      |
+| API keys для агентов                                  | Готово (`ApiKey`, sidebar)        |
+| Смена пароля                                          | Готово                            |
+| Тема `User.theme`                                     | Синхронизация с БД + localStorage |
 
 Паттерн качества: Zod в `lib/validation/`, доменные ошибки в `lib/errors.ts`, Vitest на сервисы, Playwright e2e локально, CI (lint, typecheck, test, build).
 
@@ -66,21 +69,21 @@ MCP даёт AI-агентам (Cursor, Claude Desktop и др.) типизир�
 
 **Non-goals (первые итерации)**
 
-| Не делаем                                         | Причина                                   |
-| ------------------------------------------------- | ----------------------------------------- |
-| OAuth / SSO                                       | Вне scope `requirements.md`               |
-| Совместная работа                                 | MVP single-user                           |
-| Web Push и UI                                     | Не задача MCP                             |
-| Tools для TimeEntry / Reminder                    | Нет сервисного слоя — после M5 приложения |
-| Замена всех route handlers 1:1                    | MCP — фасад, не второй REST               |
-| npm-пакет с вшитым Prisma без исходников монорепо | Позже: remote-only режим через HTTP API   |
+| Не делаем                                         | Причина                                 |
+| ------------------------------------------------- | --------------------------------------- |
+| OAuth / SSO                                       | Вне scope `requirements.md`             |
+| Совместная работа                                 | MVP single-user                         |
+| Web Push и UI                                     | Не задача MCP                           |
+| Fine-grained PAT scopes                           | Сейчас полный доступ владельца ключа    |
+| Замена всех route handlers 1:1                    | MCP — фасад, не второй REST             |
+| npm-пакет с вшитым Prisma без исходников монорепо | Позже: remote-only режим через HTTP API |
 
 ### B.2. Аутентификация
 
 | Вариант                                                      | Рекомендация                                                |
 | ------------------------------------------------------------ | ----------------------------------------------------------- |
 | **Bearer JWT** (тот же HS256 / `SESSION_SECRET`, что cookie) | **Основной**, через `verifySessionToken` без `next/headers` |
-| API keys (PAT)                                               | Фаза MCP-M4: `AgentApiKey` в Prisma, scopes                 |
+| API keys (`sk_…`, модель `ApiKey`)                           | Реализовано; scopes — позже                                 |
 | OAuth                                                        | Не планируется                                              |
 
 **Практика**
@@ -112,7 +115,7 @@ packages/mcp-server/    # только sessionToken + services
 | **A. In-process (монорепо)**   | Как `worker/`: `DATABASE_URL`, импорт `@/lib/services/*`   |
 | **B. stdio из репо**           | `tsx packages/mcp-server/src/main.ts` в `.cursor/mcp.json` |
 | **C. HTTP sidecar**            | Сервис `mcp` в `docker-compose.yml`                        |
-| **D. Standalone npm (remote)** | `fetch` на `/api/*` с Bearer, без прямого Prisma           |
+| **D. Standalone npm (remote)** | `HttpApiBackend` + `TASKMANAGER_API_BASE_URL`              |
 
 Рекомендация для self-hosted: **A + B**; для агента без доступа к БД — **C** или **D**.
 
@@ -158,8 +161,9 @@ packages/mcp-server/    # только sessionToken + services
 | `taskmanager_list_goals` / `create_goal` / `update_goal` / `delete_goal` | Цели                              | `goalService`                                  |
 | `taskmanager_goals_dashboard`                                            | Сегодня / overdue                 | `getDashboard`                                 |
 | `taskmanager_ack_goal_instance`                                          | Закрыть просроченное окно         | `acknowledgeInstance`                          |
-
-**Зарезервировано:** `taskmanager_start_timer`, `taskmanager_stop_timer`, `taskmanager_add_time_entry`, `taskmanager_list_reminders` — после появления `lib/services/*` для time/reminders.
+| `taskmanager_get_active_timer` / `start_timer` / `stop_timer`            | Таймер                            | `timeEntryService`                             |
+| `taskmanager_add_time_entry` / `get_task_time`                           | Ручное время / сводка             | `timeEntryService`                             |
+| `taskmanager_list_reminders` / `add_reminder` / `delete_reminder`        | Напоминания задачи                | `reminderService`                              |
 
 **Ошибки:** маппинг `ValidationError`, `NotFoundError`, `UnauthorizedError` из `lib/errors.ts` в `isError` content MCP (тексты как в API, на русском).
 
@@ -204,6 +208,8 @@ packages/mcp-server/
       registerTags.ts
       registerSubtasks.ts
       registerGoals.ts
+      registerTime.ts
+      registerReminders.ts
     resources/registerResources.ts
     transports/stdio.ts
     transports/http.ts
