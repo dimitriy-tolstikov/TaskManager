@@ -66,3 +66,11 @@ export async function sendTaskReminderPush(
     url: `/?task=${task.id}`,
   });
 }
+
+export async function sendGoalClosingPush(userId: string, goalName: string): Promise<void> {
+  await sendPushToUser(userId, {
+    title: "Цель скоро завершится",
+    body: `Осталось 15 минут: «${goalName}»`,
+    url: "/?view=today",
+  });
+}

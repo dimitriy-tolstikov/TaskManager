@@ -1,11 +1,11 @@
 import { db } from "@/lib/db";
 
-export interface ExportBundle {
-  exportedAt: string;
-  user: { email: string; name: string; theme: string };
-  areas: Awaited<ReturnType<typeof loadAreas>>;
-  goals: Awaited<ReturnType<typeof loadGoals>>;
-}
+const taskExportInclude = {
+  subtasks: { orderBy: { position: "asc" as const } },
+  tags: { include: { tag: true } },
+  reminders: { orderBy: { offsetMin: "asc" as const } },
+  recurrence: true,
+};
 
 function loadAreas(userId: string) {
   return db.area.findMany({
@@ -17,10 +17,7 @@ function loadAreas(userId: string) {
         include: {
           tasks: {
             orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-            include: {
-              subtasks: { orderBy: { position: "asc" } },
-              tags: { include: { tag: true } },
-            },
+            include: taskExportInclude,
           },
         },
       },
@@ -35,17 +32,47 @@ function loadGoals(userId: string) {
   });
 }
 
+function loadRecurrenceRules(userId: string) {
+  return db.recurrenceRule.findMany({
+    where: { tasks: { some: { project: { area: { userId } } } } },
+    orderBy: { id: "asc" },
+  });
+}
+
+function loadTimeEntries(userId: string) {
+  return db.timeEntry.findMany({
+    where: { userId },
+    orderBy: [{ startedAt: "asc" }, { id: "asc" }],
+  });
+}
+
+export interface ExportBundle {
+  exportedAt: string;
+  user: { email: string; name: string; theme: string };
+  areas: Awaited<ReturnType<typeof loadAreas>>;
+  goals: Awaited<ReturnType<typeof loadGoals>>;
+  recurrenceRules: Awaited<ReturnType<typeof loadRecurrenceRules>>;
+  timeEntries: Awaited<ReturnType<typeof loadTimeEntries>>;
+}
+
 export async function buildExportBundle(userId: string): Promise<ExportBundle> {
   const user = await db.user.findUniqueOrThrow({
     where: { id: userId },
     select: { email: true, name: true, theme: true },
   });
-  const [areas, goals] = await Promise.all([loadAreas(userId), loadGoals(userId)]);
+  const [areas, goals, recurrenceRules, timeEntries] = await Promise.all([
+    loadAreas(userId),
+    loadGoals(userId),
+    loadRecurrenceRules(userId),
+    loadTimeEntries(userId),
+  ]);
   return {
     exportedAt: new Date().toISOString(),
     user,
     areas,
     goals,
+    recurrenceRules,
+    timeEntries,
   };
 }
 
