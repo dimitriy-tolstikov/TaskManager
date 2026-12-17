@@ -1,0 +1,12 @@
+{
+  "name": "@taskmanager/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "taskmanager-mcp": "./src/main.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0"
+  }
+}

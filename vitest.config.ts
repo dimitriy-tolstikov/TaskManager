@@ -7,7 +7,12 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts", "tests/unit/**/*.test.tsx"],
+    include: [
+      "tests/unit/**/*.test.ts",
+      "tests/unit/**/*.test.tsx",
+      "packages/mcp-server/tests/**/*.test.ts",
+      "tests/integration/**/*.test.ts",
+    ],
   },
   resolve: {
     alias: {
