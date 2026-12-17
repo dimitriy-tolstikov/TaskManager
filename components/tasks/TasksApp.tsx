@@ -2,10 +2,10 @@
 
 import { useCallback, useState } from "react";
 
-import { AppSidebar } from "@/components/layout/AppSidebar";
-import { MobileSidebarDrawer } from "@/components/layout/MobileSidebarDrawer";
+import { SettingsScreen } from "@/components/settings/SettingsScreen";
 import { TasksAppBody } from "@/components/tasks/TasksAppBody";
 import { TasksAppOverlays } from "@/components/tasks/TasksAppOverlays";
+import { TasksAppSidebars } from "@/components/tasks/TasksAppSidebars";
 import { scopedFilters } from "@/components/tasks/tasksAppUtils";
 import type { TaskView } from "@/components/tasks/ViewTabs";
 import { listTags, type TaskFilterState } from "@/lib/apiClient";
@@ -37,6 +37,7 @@ export function TasksApp({
   const dialog = useTaskDialogLink(tasks);
   const { tags, setTags } = useTagList();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const refreshData = useCallback(async () => {
     await Promise.all([refreshAreas(), refreshTasks(), refreshGoalsDashboard()]);
@@ -57,56 +58,55 @@ export function TasksApp({
     onOpen: dialog.openTask,
   });
 
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+
   return (
     <div className="flex">
-      <AppSidebar
+      <TasksAppSidebars
         areas={areas}
         filters={filters}
         userEmail={userEmail}
+        mobileSidebarOpen={mobileSidebarOpen}
+        onMobileSidebarOpenChange={setMobileSidebarOpen}
         onFiltersChange={setFilters}
         onDataChanged={refreshData}
-        className="hidden sm:flex"
+        onOpenSettings={openSettings}
       />
-      <MobileSidebarDrawer
-        open={mobileSidebarOpen}
-        areas={areas}
-        filters={filters}
-        userEmail={userEmail}
-        onClose={() => setMobileSidebarOpen(false)}
-        onFiltersChange={setFilters}
-        onDataChanged={refreshData}
-      />
-      <TasksAppBody
-        onOpenSidebar={() => setMobileSidebarOpen(true)}
-        view={view}
-        areas={areas}
-        filters={filters}
-        calendar={calendar}
-        tasks={tasks}
-        isLoading={isLoading}
-        tags={tags}
-        dashboard={dashboard}
-        actions={actions}
-        onQuickAdd={onQuickAdd}
-        onStatusChange={onStatusChange}
-        onMoveToDay={onMoveToDay}
-        onViewChange={setView}
-        onFiltersChange={setFilters}
-        onCalendarChange={setCalendar}
-        onGoalsRefresh={refreshGoalsDashboard}
-        activeTaskId={active?.taskId ?? null}
-        activeStartedAt={active?.startedAt ?? null}
-        onStartTimer={start}
-        onStopTimer={handleStopTimer}
-        initialTheme={initialTheme}
-        quickAddRef={keyboard.quickAddRef}
-        searchRef={keyboard.searchRef}
-        selectionMode={keyboard.selectionMode}
-        onSelectionModeChange={keyboard.setSelectionEnabled}
-        selectedIds={keyboard.selectedIds}
-        onSelectedIdsChange={keyboard.setSelectedIds}
-        onBulkDone={refreshTasks}
-      />
+      {settingsOpen ? (
+        <SettingsScreen onBack={() => setSettingsOpen(false)} />
+      ) : (
+        <TasksAppBody
+          onOpenSidebar={() => setMobileSidebarOpen(true)}
+          view={view}
+          areas={areas}
+          filters={filters}
+          calendar={calendar}
+          tasks={tasks}
+          isLoading={isLoading}
+          tags={tags}
+          dashboard={dashboard}
+          actions={actions}
+          onQuickAdd={onQuickAdd}
+          onStatusChange={onStatusChange}
+          onMoveToDay={onMoveToDay}
+          onViewChange={setView}
+          onFiltersChange={setFilters}
+          onCalendarChange={setCalendar}
+          onGoalsRefresh={refreshGoalsDashboard}
+          activeTaskId={active?.taskId ?? null}
+          activeStartedAt={active?.startedAt ?? null}
+          onStartTimer={start}
+          onStopTimer={handleStopTimer}
+          initialTheme={initialTheme}
+          quickAddRef={keyboard.quickAddRef}
+          searchRef={keyboard.searchRef}
+          selectionMode={keyboard.selectionMode}
+          onSelectionModeChange={keyboard.setSelectionEnabled}
+          selectedIds={keyboard.selectedIds}
+          onSelectedIdsChange={keyboard.setSelectedIds}
+          onBulkDone={refreshTasks}
+        />
+      )}
       <TasksAppOverlays
         shortcutsOpen={keyboard.shortcutsOpen}
         onShortcutsOpenChange={keyboard.setShortcutsOpen}

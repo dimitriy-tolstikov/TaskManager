@@ -11,6 +11,7 @@ interface MobileSidebarDrawerProps {
   onClose: () => void;
   onFiltersChange: (filters: TaskFilterState) => void;
   onDataChanged: () => Promise<void>;
+  onOpenSettings?: () => void;
 }
 
 export function MobileSidebarDrawer({
@@ -21,6 +22,7 @@ export function MobileSidebarDrawer({
   onClose,
   onFiltersChange,
   onDataChanged,
+  onOpenSettings,
 }: MobileSidebarDrawerProps) {
   if (!open) {
     return null;
@@ -42,6 +44,7 @@ export function MobileSidebarDrawer({
         onDataChanged={onDataChanged}
         className="relative z-10 shadow-lg"
         onNavigate={onClose}
+        onOpenSettings={onOpenSettings}
       />
     </div>
   );

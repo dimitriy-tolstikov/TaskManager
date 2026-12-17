@@ -20,6 +20,12 @@ export const ru = {
   sidebar: {
     allTasks: "Все задачи",
     addArea: "+ Направление",
+    openSettings: "Настройки",
+    resizeHandle: "Изменить ширину боковой панели",
+  },
+  settings: {
+    title: "Настройки",
+    back: "Назад к задачам",
   },
   nav: {
     openMenu: "Открыть меню",

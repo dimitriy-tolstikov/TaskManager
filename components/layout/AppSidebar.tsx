@@ -1,14 +1,11 @@
 "use client";
 
+import { Settings } from "lucide-react";
 import { useState } from "react";
 
 import { AreaFormDialog } from "@/components/areas/AreaFormDialog";
-import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { LogoutButton } from "@/components/auth/LogoutButton";
-import { ExportMenu } from "@/components/layout/ExportMenu";
 import { SidebarArea } from "@/components/layout/SidebarArea";
-import { WebhooksPanel } from "@/components/layout/WebhooksPanel";
-import { PushSubscribePanel } from "@/components/notifications/PushSubscribePanel";
 import { ProjectFormDialog } from "@/components/projects/ProjectFormDialog";
 import { Button } from "@/components/ui/button";
 import type { AreaDto, ProjectDto, TaskFilterState } from "@/lib/apiClient";
@@ -23,6 +20,7 @@ interface AppSidebarProps {
   onDataChanged: () => Promise<void>;
   className?: string;
   onNavigate?: () => void;
+  onOpenSettings?: () => void;
 }
 
 type AreaDialogState = { area: AreaDto | null } | null;
@@ -36,6 +34,7 @@ export function AppSidebar({
   onDataChanged,
   className,
   onNavigate,
+  onOpenSettings,
 }: AppSidebarProps) {
   const [areaDialog, setAreaDialog] = useState<AreaDialogState>(null);
   const [projectDialog, setProjectDialog] = useState<ProjectDialogState>(null);
@@ -52,9 +51,25 @@ export function AppSidebar({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 px-1">
-        <span className="truncate text-sm text-muted-foreground">{userEmail}</span>
-        <LogoutButton />
+      <div className="flex items-center gap-2 px-1">
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{userEmail}</span>
+        <div className="flex shrink-0 items-center gap-1">
+          {onOpenSettings && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={t("sidebar.openSettings")}
+              onClick={() => {
+                onOpenSettings();
+                onNavigate?.();
+              }}
+            >
+              <Settings className="size-4" />
+            </Button>
+          )}
+          <LogoutButton />
+        </div>
       </div>
       <button
         type="button"
@@ -82,10 +97,6 @@ export function AppSidebar({
           />
         ))}
       </nav>
-      <PushSubscribePanel />
-      <WebhooksPanel />
-      <ChangePasswordDialog />
-      <ExportMenu />
       <Button variant="outline" size="sm" onClick={() => setAreaDialog({ area: null })}>
         {t("sidebar.addArea")}
       </Button>
