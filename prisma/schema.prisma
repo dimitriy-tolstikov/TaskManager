@@ -16,6 +16,9 @@ model User {
   digestEnabled     Boolean            @default(false)
   digestHour        Int                @default(8)
   digestLastSentOn  String?
+  weekStartsOn           Int                @default(1)
+  timeFormat             String             @default("24")
+  taskListUiPreferences  Json               @default("{}")
   createdAt         DateTime           @default(now())
   areas             Area[]
   tags              Tag[]

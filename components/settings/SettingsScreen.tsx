@@ -3,9 +3,11 @@
 import { ArrowLeft } from "lucide-react";
 
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
+import { ApiKeysPanel } from "@/components/layout/ApiKeysPanel";
 import { ExportMenu } from "@/components/layout/ExportMenu";
 import { WebhooksPanel } from "@/components/layout/WebhooksPanel";
 import { PushSubscribePanel } from "@/components/notifications/PushSubscribePanel";
+import { DateTimePreferencesForm } from "@/components/settings/DateTimePreferencesForm";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 
@@ -30,8 +32,10 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
       </header>
       <div className="flex-1 overflow-y-auto p-4">
         <div className="mx-auto flex max-w-lg flex-col gap-6">
+          <DateTimePreferencesForm />
           <PushSubscribePanel />
           <WebhooksPanel />
+          <ApiKeysPanel />
           <ExportMenu />
           <ChangePasswordDialog />
         </div>

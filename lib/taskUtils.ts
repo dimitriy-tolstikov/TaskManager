@@ -1,6 +1,11 @@
 import type { TaskPriority, TaskStatus } from "@prisma/client";
 
 import type { TaskDto } from "@/lib/apiClient";
+import {
+  DEFAULT_DATE_TIME_PREFERENCES,
+  formatDueDate as formatDueDateWithPreferences,
+  type DateTimePreferences,
+} from "@/lib/dateTimePreferences";
 
 export const STATUS_LABELS: Record<TaskStatus, string> = {
   BACKLOG: "Бэклог",
@@ -26,13 +31,11 @@ export function isOverdue(task: Pick<TaskDto, "dueAt" | "status">): boolean {
   return new Date(task.dueAt).getTime() < Date.now();
 }
 
-export function formatDueDate(dueAt: string): string {
-  return new Date(dueAt).toLocaleString("ru-RU", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+export function formatDueDate(
+  dueAt: string,
+  preferences: DateTimePreferences = DEFAULT_DATE_TIME_PREFERENCES,
+): string {
+  return formatDueDateWithPreferences(dueAt, preferences);
 }
 
 /** Converts an ISO string to the `YYYY-MM-DDTHH:mm` value of a datetime-local input. */

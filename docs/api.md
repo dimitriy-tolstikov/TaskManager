@@ -12,6 +12,7 @@ All `/api` routes except **Auth** (login/register), **Health**, and **Logout** r
 | GET    | `/api/user/me`                  | Session | Current user profile (theme, digest settings).                    |
 | PATCH  | `/api/user/theme`               | Session | Persist light/dark theme preference.                              |
 | PATCH  | `/api/user/digest`              | Session | Morning digest on/off and hour.                                   |
+| PATCH  | `/api/user/datetime`            | Session | Week start (Mon/Sun) and 12/24-hour time display.                 |
 | GET    | `/api/areas`                    | Session | List areas (with projects).                                       |
 | POST   | `/api/areas`                    | Session | Create area.                                                      |
 | PATCH  | `/api/areas/[id]`               | Session | Update area.                                                      |

@@ -1,6 +1,8 @@
 import type { TaskPriority, TaskStatus } from "@prisma/client";
 
+import { request } from "@/lib/apiRequest";
 import type { RecurrenceKind } from "@/lib/recurrence";
+import type { TaskSortKey } from "@/lib/taskListPrefs";
 
 export interface ProjectDto {
   id: string;
@@ -65,6 +67,10 @@ export interface TaskFilterState {
   overdue?: boolean;
   dueFrom?: string;
   dueTo?: string;
+  /** Client-only: hide DONE tasks in the list view (not sent to the API). */
+  hideCompleted?: boolean;
+  /** Client-only: list sort (not sent to the API). */
+  sort?: TaskSortKey;
 }
 
 export interface CreateTaskPayload {
@@ -83,18 +89,6 @@ export interface UpdateTaskPayload {
   estimateMin?: number | null;
   tags?: string[];
   recurrence?: RecurrenceKind;
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? "Что-то пошло не так");
-  }
-  return response.json() as Promise<T>;
 }
 
 export function buildTaskQuery(filters: TaskFilterState): string {
@@ -291,15 +285,6 @@ export interface TimeReportRowDto {
   totalMin: number;
 }
 
-export interface UserProfileDto {
-  id: string;
-  email: string;
-  name: string;
-  theme: string;
-  digestEnabled: boolean;
-  digestHour: number;
-}
-
 export const getActiveTimer = () => request<ActiveTimeEntryDto | null>("/api/time/active");
 
 export const startTimer = (taskId: string) =>
@@ -324,22 +309,12 @@ export const getTimeReport = (from: string, to: string) => {
   return request<TimeReportRowDto[]>(`/api/time/report?${params}`);
 };
 
-export const getUserProfile = () => request<UserProfileDto>("/api/user/me");
-
-export const updateUserTheme = (theme: "light" | "dark" | "system") =>
-  request<UserProfileDto>("/api/user/theme", {
-    method: "PATCH",
-    body: JSON.stringify({ theme }),
-  });
-
-export const updateUserDigest = (input: { digestEnabled: boolean; digestHour: number }) =>
-  request<UserProfileDto>("/api/user/digest", {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-
-export const changePassword = (currentPassword: string, newPassword: string) =>
-  request<{ ok: boolean }>("/api/auth/change-password", {
-    method: "POST",
-    body: JSON.stringify({ currentPassword, newPassword }),
-  });
+export {
+  type UserProfileDto,
+  changePassword,
+  getUserProfile,
+  updateUserDateTimePreferences,
+  updateUserDigest,
+  updateUserTaskListUi,
+  updateUserTheme,
+} from "@/lib/apiClientUser";

@@ -1,6 +1,7 @@
 import type { TaskView } from "@/components/tasks/ViewTabs";
 import type { AreaDto, TaskFilterState } from "@/lib/apiClient";
 import { calendarRangeFilters, type CalendarState } from "@/lib/calendarUtils";
+import type { WeekStartsOn } from "@/lib/dateTimePreferences";
 
 export function viewHeading(view: TaskView, areas: AreaDto[], filters: TaskFilterState): string {
   if (view === "goals") {
@@ -24,12 +25,13 @@ export function scopedFilters(
   view: TaskView,
   filters: TaskFilterState,
   calendar: CalendarState,
+  weekStartsOn: WeekStartsOn = 1,
 ): TaskFilterState {
   if (view === "today") {
     return { ...filters, status: undefined, overdue: undefined };
   }
   if (view === "calendar") {
-    return { ...filters, ...calendarRangeFilters(calendar) };
+    return { ...filters, ...calendarRangeFilters(calendar, weekStartsOn) };
   }
   return filters;
 }

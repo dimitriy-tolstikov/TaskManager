@@ -1,4 +1,5 @@
 import type { TaskDto } from "@/lib/apiClient";
+import { weekdayLabels, type WeekStartsOn } from "@/lib/dateTimePreferences";
 
 export type CalendarMode = "week" | "month";
 
@@ -7,7 +8,8 @@ export interface CalendarState {
   anchor: Date;
 }
 
-export const WEEKDAY_LABELS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+/** @deprecated Use `weekdayLabels(weekStartsOn)` — kept for default Monday-first callers. */
+export const WEEKDAY_LABELS = weekdayLabels(1);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MONTH_GRID_WEEKS = 6;
@@ -34,28 +36,33 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
-/** Week starts on Monday, per the ru-RU convention. */
-function startOfWeek(date: Date): Date {
+function startOfWeek(date: Date, weekStartsOn: WeekStartsOn): Date {
   const day = startOfDay(date);
-  const mondayOffset = (day.getDay() + 6) % 7;
-  return addDays(day, -mondayOffset);
+  const offset = weekStartsOn === 1 ? (day.getDay() + 6) % 7 : day.getDay();
+  return addDays(day, -offset);
 }
 
-export function getWeekDays(anchor: Date): Date[] {
-  const monday = startOfWeek(anchor);
-  return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+export function getWeekDays(anchor: Date, weekStartsOn: WeekStartsOn = 1): Date[] {
+  const weekStart = startOfWeek(anchor, weekStartsOn);
+  return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 }
 
-/** Fixed 6-week grid starting on the Monday of the week containing the 1st. */
-export function getMonthGridDays(anchor: Date): Date[] {
+/** Fixed 6-week grid aligned to the configured first weekday of the week. */
+export function getMonthGridDays(anchor: Date, weekStartsOn: WeekStartsOn = 1): Date[] {
   const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-  const start = startOfWeek(first);
+  const start = startOfWeek(first, weekStartsOn);
   return Array.from({ length: MONTH_GRID_WEEKS * 7 }, (_, index) => addDays(start, index));
 }
 
 /** Visible range as query params: tasks outside it are never rendered. */
-export function calendarRangeFilters(state: CalendarState): { dueFrom: string; dueTo: string } {
-  const days = state.mode === "week" ? getWeekDays(state.anchor) : getMonthGridDays(state.anchor);
+export function calendarRangeFilters(
+  state: CalendarState,
+  weekStartsOn: WeekStartsOn = 1,
+): { dueFrom: string; dueTo: string } {
+  const days =
+    state.mode === "week"
+      ? getWeekDays(state.anchor, weekStartsOn)
+      : getMonthGridDays(state.anchor, weekStartsOn);
   const last = days[days.length - 1];
   return {
     dueFrom: days[0].toISOString(),
@@ -85,7 +92,7 @@ export function formatPeriodTitle(state: CalendarState): string {
   if (state.mode === "month") {
     return capitalize(state.anchor.toLocaleDateString("ru-RU", { month: "long", year: "numeric" }));
   }
-  const days = getWeekDays(state.anchor);
+  const days = getWeekDays(state.anchor, 1);
   const short = (day: Date) =>
     day.toLocaleDateString("ru-RU", { day: "numeric", month: "short" }).replace(".", "");
   return `${short(days[0])} – ${short(days[6])} ${days[6].getFullYear()}`;
