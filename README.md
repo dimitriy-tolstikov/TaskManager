@@ -28,11 +28,17 @@ cp .env.example .env   # задайте SESSION_SECRET (openssl rand -base64 32)
 pnpm db:migrate
 pnpm db:seed        # demo@example.com / demo12345
 
-# 4. Запустить приложение
+# 4. Запустить приложение и worker (два терминала)
 pnpm dev            # http://localhost:3000
+pnpm worker         # напоминания, утренний дайджест, push по целям
 ```
 
-Worker (планировщик уведомлений) в режиме разработки: `pnpm worker`.
+**Правило для локальной разработки:** поднимайте **и** `pnpm dev`, **и** `pnpm worker`.
+Next.js отдаёт UI и API; worker раз в минуту отправляет Web Push (напоминания к дедлайнам, дайджест,
+уведомления по целям). Без worker подписка на push в настройках сохранится, но уведомления не придут.
+
+Те же переменные в `.env`, что для приложения: `DATABASE_URL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`
+(см. `.env.example`).
 
 ## Docker (self-hosted)
 
@@ -63,7 +69,7 @@ docker compose exec app node node_modules/prisma/build/index.js migrate deploy
 
 Проверка: `curl -s http://localhost:3000/api/health`
 
-Для разработки по-прежнему удобнее `pnpm dev` и `pnpm worker` без Docker; файл `docker-compose.dev.yml` —
+Для разработки по-прежнему удобнее пара процессов `pnpm dev` + `pnpm worker` без Docker; файл `docker-compose.dev.yml` —
 отдельный вариант для dev-окружения в контейнерах.
 
 ## Скрипты

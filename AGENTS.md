@@ -1,3 +1,7 @@
+## Local development
+
+When starting or restarting local dev for this repo, run **both** `pnpm dev` and `pnpm worker` (separate terminals). Reminders, morning digest, and goal closing pushes are delivered only by the worker, not by Next.js.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
