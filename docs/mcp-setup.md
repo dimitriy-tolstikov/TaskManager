@@ -48,10 +48,23 @@ Default transport is **stdio** (for Cursor / Claude Desktop).
 
 ## Cursor configuration
 
+В этом репозитории уже есть **проектный** конфиг `.cursor/mcp.json`: Cursor сам поднимает stdio-процесс через `scripts/run_taskmanager_mcp.sh` (подхватывает корневой `.env`, при отсутствии токена — пользователя `demo@example.com`).
+
+После изменения конфига: **Settings → MCP** → перезапуск сервера `taskmanager` (или Reload Window).
+
+Ручной запуск того же процесса, что видит Cursor:
+
+```bash
+bash scripts/run_taskmanager_mcp.sh
+```
+
+Альтернатива — явный `env` в `mcp.json` (без скрипта):
+
 ```json
 {
   "mcpServers": {
     "taskmanager": {
+      "type": "stdio",
       "command": "npx",
       "args": ["tsx", "packages/mcp-server/src/main.ts"],
       "env": {

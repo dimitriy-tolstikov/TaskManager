@@ -1,11 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
+import { mcpManualTimeEntrySchema } from "@/lib/mcp/toolInputSchemas";
 import { manualTimeEntrySchema, startTimerSchema } from "@/lib/validation/time";
 
 import { registerBackendTool } from "./toolRunner.js";
 import type { TaskManagerBackend } from "../backend/types.js";
 
+// eslint-disable-next-line max-lines-per-function -- registers each time-tracking MCP tool
 export function registerTime(server: McpServer, backend: TaskManagerBackend): void {
   registerBackendTool(
     server,
@@ -43,6 +45,7 @@ export function registerTime(server: McpServer, backend: TaskManagerBackend): vo
     {
       description: "Добавить ручную запись времени к задаче",
       inputSchema: manualTimeEntrySchema.extend({ taskId: z.string().min(1) }),
+      mcpInputSchema: mcpManualTimeEntrySchema.extend({ taskId: z.string().min(1) }),
     },
     ({ userId, input }) => {
       const { taskId, ...body } = input;

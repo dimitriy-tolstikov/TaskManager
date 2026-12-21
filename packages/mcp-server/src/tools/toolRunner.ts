@@ -21,14 +21,21 @@ type ToolHandler<Input> = (ctx: { userId: string; input: Input }) => Promise<unk
 export function registerBackendTool<Input>(
   server: McpServer,
   name: string,
-  config: { description: string; inputSchema: z.ZodType<Input> },
+  config: {
+    description: string;
+    inputSchema: z.ZodType<Input>;
+    /** When set, used for MCP tool listing (JSON Schema cannot include Zod dates). */
+    mcpInputSchema?: z.ZodTypeAny;
+  },
   handler: ToolHandler<Input>,
 ): void {
+  const mcpInputSchema = config.mcpInputSchema ?? config.inputSchema;
+
   server.registerTool(
     name,
     {
       description: config.description,
-      inputSchema: config.inputSchema,
+      inputSchema: mcpInputSchema,
     },
     async (raw) => {
       try {
