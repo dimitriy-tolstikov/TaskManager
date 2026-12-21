@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
-import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "@/lib/errors";
+import {
+  ConfigurationError,
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from "@/lib/errors";
 
 /** 401 shorthand for route handlers: request without a valid session. */
 export function unauthorizedResponse(): NextResponse {
@@ -28,6 +34,9 @@ export function errorResponse(error: unknown): NextResponse {
   }
   if (error instanceof NotFoundError) {
     return NextResponse.json({ error: error.message }, { status: 404 });
+  }
+  if (error instanceof ConfigurationError) {
+    return NextResponse.json({ error: error.message }, { status: 503 });
   }
   console.error(error);
   return NextResponse.json({ error: "Что-то пошло не так" }, { status: 500 });

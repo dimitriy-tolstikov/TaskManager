@@ -1,22 +1,25 @@
 import type { PushSubscription } from "@prisma/client";
 
 import { db } from "@/lib/db";
+import { ConfigurationError } from "@/lib/errors";
 import type { PushSubscribeInput } from "@/lib/validation/push";
 
-export function getVapidPublicKey(): string {
-  const key = process.env.VAPID_PUBLIC_KEY;
+function requireVapidKey(name: "VAPID_PUBLIC_KEY" | "VAPID_PRIVATE_KEY"): string {
+  const key = process.env[name]?.trim();
   if (!key) {
-    throw new Error("VAPID_PUBLIC_KEY is not configured");
+    throw new ConfigurationError(
+      `Push не настроен на сервере: задайте ${name} в .env (npx web-push generate-vapid-keys)`,
+    );
   }
   return key;
 }
 
+export function getVapidPublicKey(): string {
+  return requireVapidKey("VAPID_PUBLIC_KEY");
+}
+
 export function getVapidPrivateKey(): string {
-  const key = process.env.VAPID_PRIVATE_KEY;
-  if (!key) {
-    throw new Error("VAPID_PRIVATE_KEY is not configured");
-  }
-  return key;
+  return requireVapidKey("VAPID_PRIVATE_KEY");
 }
 
 export function getVapidSubject(): string {
