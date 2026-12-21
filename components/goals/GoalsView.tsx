@@ -6,6 +6,7 @@ import { GoalDialog } from "@/components/goals/GoalDialog";
 import { GoalRow } from "@/components/goals/GoalRow";
 import { Button } from "@/components/ui/button";
 import { deleteGoal, updateGoal, type AreaDto, type GoalDto } from "@/lib/apiClient";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useGoals } from "@/lib/hooks/useGoals";
 
 interface GoalsViewProps {
@@ -16,6 +17,7 @@ interface GoalsViewProps {
 type DialogState = { goal: GoalDto | null } | null;
 
 export function GoalsView({ areas, onDashboardRefresh }: GoalsViewProps) {
+  const confirm = useConfirm();
   const { goals, isLoading, refresh } = useGoals();
   const [dialog, setDialog] = useState<DialogState>(null);
 
@@ -29,7 +31,7 @@ export function GoalsView({ areas, onDashboardRefresh }: GoalsViewProps) {
   }
 
   async function handleDelete(goal: GoalDto) {
-    if (!window.confirm(`Удалить цель «${goal.name}»?`)) {
+    if (!(await confirm({ message: `Удалить цель «${goal.name}»?`, destructive: true }))) {
       return;
     }
     await deleteGoal(goal.id);

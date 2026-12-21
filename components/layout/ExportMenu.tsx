@@ -4,8 +4,10 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { importData } from "@/lib/apiClient";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 
 export function ExportMenu() {
+  const confirm = useConfirm();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -21,9 +23,14 @@ export function ExportMenu() {
     try {
       const text = await file.text();
       const bundle = JSON.parse(text) as unknown;
-      const replace = window.confirm(
-        "OK — объединить с текущими данными. Отмена — полностью заменить.",
-      );
+      const merge = await confirm({
+        message: "Как импортировать данные?",
+        detail:
+          "«Объединить» добавит записи к текущим данным. «Заменить» полностью заменит их содержимым файла.",
+        confirmLabel: "Объединить",
+        cancelLabel: "Заменить",
+      });
+      const replace = !merge;
       await importData(bundle, replace ? "merge" : "replace");
       setMessage("Импорт завершён. Обновите страницу.");
     } catch (cause) {

@@ -72,13 +72,13 @@ export function useSidebarWidth() {
       document.body.style.cursor = "col-resize";
       document.body.style.userSelect = "none";
 
+      let liveWidth = startWidth;
+      let dragged = false;
+
       const onPointerMove = (ev: PointerEvent) => {
-        const next = clamp(
-          startWidth + (ev.clientX - startX),
-          SIDEBAR_MIN_WIDTH,
-          SIDEBAR_MAX_WIDTH,
-        );
-        setDragWidth(next);
+        dragged = true;
+        liveWidth = clamp(startWidth + (ev.clientX - startX), SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH);
+        setDragWidth(liveWidth);
       };
 
       const finish = () => {
@@ -87,12 +87,10 @@ export function useSidebarWidth() {
         }
         document.body.style.cursor = "";
         document.body.style.userSelect = "";
-        setDragWidth((current) => {
-          if (current !== null) {
-            persistSidebarWidth(current);
-          }
-          return null;
-        });
+        if (dragged) {
+          persistSidebarWidth(liveWidth);
+        }
+        setDragWidth(null);
         handle.removeEventListener("pointermove", onPointerMove);
         handle.removeEventListener("pointerup", finish);
         handle.removeEventListener("pointercancel", finish);

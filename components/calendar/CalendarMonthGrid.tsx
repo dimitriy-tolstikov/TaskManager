@@ -1,8 +1,10 @@
 "use client";
 
 import { CalendarDayCell } from "@/components/calendar/CalendarDayCell";
+import { useDateTimePreferences } from "@/components/providers/DateTimePreferencesProvider";
 import type { TaskDto } from "@/lib/apiClient";
-import { getMonthGridDays, tasksForDay, WEEKDAY_LABELS } from "@/lib/calendarUtils";
+import { getMonthGridDays, tasksForDay } from "@/lib/calendarUtils";
+import { weekdayLabels } from "@/lib/dateTimePreferences";
 
 interface CalendarMonthGridProps {
   anchor: Date;
@@ -12,11 +14,13 @@ interface CalendarMonthGridProps {
 }
 
 export function CalendarMonthGrid({ anchor, tasks, areaColors, onOpen }: CalendarMonthGridProps) {
-  const days = getMonthGridDays(anchor);
+  const { preferences } = useDateTimePreferences();
+  const days = getMonthGridDays(anchor, preferences.weekStartsOn);
+  const labels = weekdayLabels(preferences.weekStartsOn);
 
   return (
     <div className="grid grid-cols-7 overflow-hidden rounded-lg border border-border">
-      {WEEKDAY_LABELS.map((label) => (
+      {labels.map((label) => (
         <div
           key={label}
           className="border-r border-b border-border bg-muted/50 px-1 py-1 text-center text-xs font-medium text-muted-foreground"

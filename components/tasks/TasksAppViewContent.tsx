@@ -1,6 +1,7 @@
 "use client";
 
 import type { TaskStatus } from "@prisma/client";
+import { useMemo } from "react";
 
 import { CalendarView } from "@/components/calendar/CalendarView";
 import { GoalsView } from "@/components/goals/GoalsView";
@@ -14,6 +15,7 @@ import type { CalendarState } from "@/lib/calendarUtils";
 import type { useGoalsDashboard } from "@/lib/hooks/useGoalsDashboard";
 import type { useTaskActions } from "@/lib/hooks/useTaskActions";
 import type { useTasks } from "@/lib/hooks/useTasks";
+import { applyTaskListDisplay } from "@/lib/taskListDisplay";
 
 interface TasksAppViewContentProps {
   view: TaskView;
@@ -43,6 +45,7 @@ export function TasksAppViewContent({
   areas,
   isLoading,
   calendar,
+  filters,
   dashboard,
   actions,
   onStatusChange,
@@ -57,10 +60,20 @@ export function TasksAppViewContent({
   selectedIds,
   onSelectedIdsChange,
 }: TasksAppViewContentProps) {
+  const listTasks = useMemo(
+    () =>
+      applyTaskListDisplay(tasks, {
+        hideCompleted: filters.hideCompleted,
+        statusFilter: filters.status,
+        sort: filters.sort,
+      }),
+    [tasks, filters.hideCompleted, filters.status, filters.sort],
+  );
+
   if (view === "list") {
     return (
       <TaskList
-        tasks={tasks}
+        tasks={listTasks}
         isLoading={isLoading}
         {...actions}
         activeTaskId={activeTaskId}

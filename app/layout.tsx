@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Onest } from "next/font/google";
 
+import { ThemeInitScript } from "@/components/theme/ThemeInitScript";
+
 import "./globals.css";
 
 // Onest/JetBrains Mono are bundled with Cyrillic subsets: the UI is Russian.
@@ -24,8 +26,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="ru"
       suppressHydrationWarning
-      className={`dark ${onest.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${onest.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        <ThemeInitScript />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">{children}</body>
     </html>
   );

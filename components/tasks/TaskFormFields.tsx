@@ -2,6 +2,7 @@
 
 import type { TaskPriority, TaskStatus } from "@prisma/client";
 
+import { DueDateTimePicker } from "@/components/tasks/DueDateTimePicker";
 import { FormSelect } from "@/components/tasks/FormSelect";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,11 +83,10 @@ export function TaskFormFields({ value, areas, onChange }: TaskFormFieldsProps) 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="task-due">Дедлайн</Label>
-          <Input
+          <DueDateTimePicker
             id="task-due"
-            type="datetime-local"
             value={value.dueAt}
-            onChange={(event) => onChange({ dueAt: event.target.value })}
+            onChange={(dueAt) => onChange({ dueAt })}
           />
         </div>
         <div className="space-y-1.5">

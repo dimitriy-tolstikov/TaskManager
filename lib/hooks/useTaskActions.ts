@@ -1,6 +1,7 @@
 "use client";
 
 import type { TaskStatus } from "@prisma/client";
+import type { Dispatch, SetStateAction } from "react";
 
 import type { TaskActions } from "@/components/tasks/TaskRow";
 import {
@@ -11,12 +12,13 @@ import {
   type TaskFilterState,
 } from "@/lib/apiClient";
 import { moveToDay } from "@/lib/calendarUtils";
+import { useConfirm } from "@/lib/hooks/useConfirm";
+import { useTaskToggleActions } from "@/lib/hooks/useTaskToggleActions";
 
 interface TaskActionsDeps {
   tasks: TaskDto[];
   filters: TaskFilterState;
-  setTasks: (tasks: TaskDto[]) => void;
-  refreshTasks: () => Promise<void>;
+  setTasks: Dispatch<SetStateAction<TaskDto[]>>;
   refreshData: () => Promise<void>;
   onOpen: (task: TaskDto) => void;
 }
@@ -31,7 +33,7 @@ interface TaskViewActions {
 // Optimistic update; rolls back to the previous state on failure.
 async function applyOptimistic(
   tasks: TaskDto[],
-  setTasks: (tasks: TaskDto[]) => void,
+  setTasks: Dispatch<SetStateAction<TaskDto[]>>,
   taskId: string,
   patch: Partial<TaskDto>,
   update: () => Promise<unknown>,
@@ -50,22 +52,24 @@ export function useTaskActions({
   tasks,
   filters,
   setTasks,
-  refreshTasks,
   refreshData,
   onOpen,
 }: TaskActionsDeps): TaskViewActions {
+  const confirm = useConfirm();
+  const toggle = useTaskToggleActions(setTasks);
+
   async function handleQuickAdd(title: string) {
     await createTask({ title, projectId: filters.projectId, areaId: filters.areaId });
     await refreshData();
   }
 
-  async function handleToggle(task: TaskDto) {
-    await updateTask(task.id, { status: task.status === "DONE" ? "TODO" : "DONE" });
-    await refreshTasks();
-  }
-
   async function handleDelete(task: TaskDto) {
-    if (window.confirm(`Удалить задачу «${task.title}»?`)) {
+    if (
+      await confirm({
+        message: `Удалить задачу «${task.title}»?`,
+        destructive: true,
+      })
+    ) {
       await deleteTask(task.id);
       await refreshData();
     }
@@ -84,7 +88,11 @@ export function useTaskActions({
 
   return {
     actions: {
-      onToggle: (task) => void handleToggle(task),
+      onToggle: toggle.onToggle,
+      togglePending: toggle.togglePending,
+      toggleServerSettled: toggle.toggleServerSettled,
+      toggleFailed: toggle.toggleFailed,
+      onToggleAnimationComplete: toggle.onToggleAnimationComplete,
       onOpen,
       onDelete: (task) => void handleDelete(task),
     },

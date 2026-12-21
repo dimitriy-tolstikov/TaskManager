@@ -3,6 +3,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Repeat } from "lucide-react";
 
+import { useDateTimePreferences } from "@/components/providers/DateTimePreferencesProvider";
 import { Badge } from "@/components/ui/badge";
 import type { TaskDto } from "@/lib/apiClient";
 import { formatDueDate, isOverdue, PRIORITY_LABELS } from "@/lib/taskUtils";
@@ -16,6 +17,7 @@ interface KanbanCardProps {
 const priorityVariant = { LOW: "outline", MED: "secondary", HIGH: "destructive" } as const;
 
 export function KanbanCard({ task, onOpen }: KanbanCardProps) {
+  const { preferences } = useDateTimePreferences();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
   });
@@ -49,7 +51,7 @@ export function KanbanCard({ task, onOpen }: KanbanCardProps) {
         )}
         {task.dueAt && (
           <span className={cn(isOverdue(task) && "font-medium text-destructive")}>
-            · {formatDueDate(task.dueAt)}
+            · {formatDueDate(task.dueAt, preferences)}
           </span>
         )}
         {task.recurrence && <Repeat className="size-3.5" aria-label="Повторяющаяся задача" />}

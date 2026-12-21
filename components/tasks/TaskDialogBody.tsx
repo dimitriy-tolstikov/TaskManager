@@ -9,6 +9,7 @@ import { TaskTimeSection } from "@/components/tasks/TaskTimeSection";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { deleteTask, updateTask, type AreaDto, type TaskDto } from "@/lib/apiClient";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 import { recurrenceKindFromRrule } from "@/lib/recurrence";
 import { toLocalInputValue } from "@/lib/taskUtils";
 
@@ -47,6 +48,7 @@ export function TaskDialogBody({
   onStartTimer,
   onStopTimer,
 }: TaskDialogBodyProps) {
+  const confirm = useConfirm();
   const [form, setForm] = useState<TaskFormState>(() => toFormState(task));
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -83,7 +85,12 @@ export function TaskDialogBody({
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Удалить задачу «${task.title}»?`)) {
+    if (
+      !(await confirm({
+        message: `Удалить задачу «${task.title}»?`,
+        destructive: true,
+      }))
+    ) {
       return;
     }
     await deleteTask(task.id);

@@ -9,8 +9,11 @@ import {
   revokeApiKey,
   type ApiKeyListItemDto,
 } from "@/lib/apiKeysClient";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 
+// eslint-disable-next-line max-lines-per-function -- create/revoke flow with inline list UI
 export function ApiKeysPanel() {
+  const confirm = useConfirm();
   const [keys, setKeys] = useState<ApiKeyListItemDto[]>([]);
   const [name, setName] = useState("");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function ApiKeysPanel() {
   }
 
   async function handleRevoke(id: string) {
-    if (!window.confirm("Отозвать этот API-ключ?")) {
+    if (!(await confirm({ message: "Отозвать этот API-ключ?", destructive: true }))) {
       return;
     }
     setError(null);
@@ -109,7 +112,7 @@ export function ApiKeysPanel() {
       </form>
       {createdKey && (
         <p className="break-all px-1 text-xs text-foreground">
-          Скопируйте ключ сейчас (больше не покажем):{" "}
+          Скопируйте ключ (больше не покажем):{" "}
           <code className="rounded bg-muted px-1">{createdKey}</code>
         </p>
       )}

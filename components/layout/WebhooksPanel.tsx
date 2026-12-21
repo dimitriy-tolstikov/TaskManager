@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 import { WEBHOOK_EVENT_NAMES, type WebhookEventName } from "@/lib/validation/webhooks";
 import {
   createWebhook,
@@ -94,6 +95,7 @@ function WebhookCreateForm({ onCreated }: { onCreated: () => Promise<void> }) {
 }
 
 export function WebhooksPanel() {
+  const confirm = useConfirm();
   const [rows, setRows] = useState<WebhookListItemDto[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -121,7 +123,7 @@ export function WebhooksPanel() {
   }, []);
 
   async function handleDelete(id: string) {
-    if (!window.confirm("Удалить этот webhook?")) {
+    if (!(await confirm({ message: "Удалить этот webhook?", destructive: true }))) {
       return;
     }
     setError(null);

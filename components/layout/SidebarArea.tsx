@@ -18,6 +18,7 @@ import {
   type TaskFilterState,
 } from "@/lib/apiClient";
 import { applyJobSearchTemplate } from "@/lib/client/templatesClient";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 import { jobSearchTemplate } from "@/lib/templates/jobSearch";
 import { cn } from "@/lib/utils";
 
@@ -52,16 +53,26 @@ function SidebarProjectRow({
   onDataChanged: () => Promise<void>;
   dialogs: SidebarDialogs;
 }) {
+  const confirm = useConfirm();
+
   async function handleDeleteProject() {
-    if (window.confirm(`Удалить проект «${project.name}» со всеми задачами?`)) {
+    if (
+      await confirm({
+        message: `Удалить проект «${project.name}» со всеми задачами?`,
+        destructive: true,
+      })
+    ) {
       await deleteProject(project.id);
       await onDataChanged();
     }
   }
 
   async function handleApplyTemplate() {
-    const message = `Добавить шаблон «${jobSearchTemplate.label}» в проект «${project.name}»?`;
-    if (!window.confirm(message)) {
+    if (
+      !(await confirm({
+        message: `Добавить шаблон «${jobSearchTemplate.label}» в проект «${project.name}»?`,
+      }))
+    ) {
       return;
     }
     const result = await applyJobSearchTemplate(project.id);
@@ -108,6 +119,7 @@ function SidebarProjectRow({
 }
 
 export function SidebarArea({ area, filters, onSelect, onDataChanged, dialogs }: SidebarAreaProps) {
+  const confirm = useConfirm();
   const activeProjects = area.projects.filter((project) => !project.archived);
   const archivedProjects = area.projects.filter((project) => project.archived);
   const [archiveOpen, setArchiveOpen] = useState(
@@ -115,7 +127,12 @@ export function SidebarArea({ area, filters, onSelect, onDataChanged, dialogs }:
   );
 
   async function handleDeleteArea() {
-    if (window.confirm(`Удалить направление «${area.name}» со всеми проектами и задачами?`)) {
+    if (
+      await confirm({
+        message: `Удалить направление «${area.name}» со всеми проектами и задачами?`,
+        destructive: true,
+      })
+    ) {
       await deleteArea(area.id);
       await onDataChanged();
     }

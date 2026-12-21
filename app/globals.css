@@ -50,6 +50,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -86,6 +87,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -130,4 +132,418 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Checkbox stroke: non-linear dashoffset (speed varies along the path timeline). */
+@keyframes task-check-stroke-draw {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.45;
+  }
+  8% {
+    stroke-dashoffset: 97;
+    opacity: 0.72;
+  }
+  22% {
+    stroke-dashoffset: 88;
+    opacity: 0.9;
+  }
+  40% {
+    stroke-dashoffset: 62;
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 38;
+  }
+  68% {
+    stroke-dashoffset: 18;
+  }
+  82% {
+    stroke-dashoffset: 5;
+  }
+  92% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Loading loops: end invisible + reset dash so iteration has no pop. */
+@keyframes task-check-stroke-draw-loop {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  5% {
+    stroke-dashoffset: 100;
+    opacity: 0.55;
+  }
+  20% {
+    stroke-dashoffset: 91;
+    opacity: 0.85;
+  }
+  38% {
+    stroke-dashoffset: 68;
+    opacity: 1;
+  }
+  52% {
+    stroke-dashoffset: 44;
+  }
+  66% {
+    stroke-dashoffset: 24;
+  }
+  80% {
+    stroke-dashoffset: 9;
+  }
+  92% {
+    stroke-dashoffset: 2;
+    opacity: 1;
+  }
+  97% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  99% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+}
+
+@keyframes task-check-stroke-erase {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  12% {
+    stroke-dashoffset: 6;
+    opacity: 0.98;
+  }
+  28% {
+    stroke-dashoffset: 28;
+    opacity: 0.92;
+  }
+  46% {
+    stroke-dashoffset: 58;
+    opacity: 0.82;
+  }
+  62% {
+    stroke-dashoffset: 78;
+    opacity: 0.55;
+  }
+  74% {
+    stroke-dashoffset: 92;
+    opacity: 0.2;
+  }
+  84% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+}
+
+@keyframes task-check-stroke-erase-loop {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  5% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  22% {
+    stroke-dashoffset: 12;
+    opacity: 0.9;
+  }
+  40% {
+    stroke-dashoffset: 38;
+    opacity: 0.82;
+  }
+  58% {
+    stroke-dashoffset: 62;
+  }
+  74% {
+    stroke-dashoffset: 82;
+  }
+  88% {
+    stroke-dashoffset: 95;
+  }
+  97% {
+    stroke-dashoffset: 100;
+    opacity: 0.4;
+  }
+  99% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes task-check-glow-draw {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  15% {
+    stroke-dashoffset: 96;
+    opacity: 0.15;
+  }
+  45% {
+    stroke-dashoffset: 55;
+    opacity: 0.45;
+  }
+  75% {
+    stroke-dashoffset: 18;
+    opacity: 0.35;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.2;
+  }
+}
+
+@keyframes task-check-glow-erase {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0.28;
+  }
+  55% {
+    stroke-dashoffset: 75;
+    opacity: 0.12;
+  }
+  100% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+}
+
+@keyframes task-check-frame-draw-finale {
+  0% {
+    border-color: var(--input);
+    background-color: transparent;
+    color: var(--primary);
+  }
+  45% {
+    border-color: color-mix(in oklch, var(--primary) 55%, var(--input));
+    background-color: color-mix(in oklch, var(--primary) 38%, transparent);
+    color: var(--primary);
+  }
+  78% {
+    border-color: var(--primary);
+    background-color: color-mix(in oklch, var(--primary) 85%, transparent);
+    color: var(--primary-foreground);
+  }
+  100% {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+@keyframes task-check-frame-erase-finale {
+  0% {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  38% {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  58% {
+    border-color: color-mix(in oklch, var(--primary) 45%, var(--input));
+    background-color: color-mix(in oklch, var(--primary) 32%, transparent);
+    color: var(--primary);
+  }
+  82% {
+    border-color: var(--input);
+    background-color: color-mix(in oklch, var(--primary) 6%, transparent);
+    color: var(--primary);
+  }
+  100% {
+    border-color: var(--input);
+    background-color: transparent;
+    color: var(--muted-foreground);
+  }
+}
+
+.task-check-root--erase-loading {
+  border-color: var(--primary) !important;
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+
+.task-check-root--finale-draw {
+  animation: task-check-frame-draw-finale var(--task-check-cycle, 0.48s)
+    cubic-bezier(0.32, 0.72, 0, 1) 1 both;
+}
+
+.task-check-root--finale-erase {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  animation: task-check-frame-erase-finale var(--task-check-cycle, 0.48s)
+    cubic-bezier(0.32, 0.72, 0, 1) 1 both;
+}
+
+@keyframes task-check-frame-draw-finale-dark {
+  0% {
+    border-color: var(--input);
+    background-color: color-mix(in oklch, var(--input) 30%, transparent);
+    color: var(--primary);
+  }
+  45% {
+    border-color: color-mix(in oklch, var(--primary) 55%, var(--input));
+    background-color: color-mix(in oklch, var(--primary) 35%, var(--input) 30%);
+    color: var(--primary);
+  }
+  78% {
+    border-color: var(--primary);
+    background-color: color-mix(in oklch, var(--primary) 85%, transparent);
+    color: var(--primary-foreground);
+  }
+  100% {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+@keyframes task-check-frame-erase-finale-dark {
+  0% {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  38% {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+  58% {
+    border-color: color-mix(in oklch, var(--primary) 45%, var(--input));
+    background-color: color-mix(in oklch, var(--primary) 40%, var(--input) 30%);
+    color: var(--primary-foreground);
+  }
+  82% {
+    border-color: var(--input);
+    background-color: color-mix(in oklch, var(--input) 30%, transparent);
+    color: var(--primary);
+  }
+  100% {
+    border-color: var(--input);
+    background-color: color-mix(in oklch, var(--input) 30%, transparent);
+    color: var(--muted-foreground);
+  }
+}
+
+:is(.dark *) .task-check-root--finale-draw {
+  animation-name: task-check-frame-draw-finale-dark;
+}
+
+:is(.dark *) .task-check-root--finale-erase {
+  animation-name: task-check-frame-erase-finale-dark;
+}
+
+.task-check-path,
+.task-check-path-glow {
+  stroke-dasharray: 100;
+}
+
+.task-check-root--settle,
+.task-check-root--settle .task-check-path,
+.task-check-root--settle .task-check-path-glow {
+  animation-play-state: paused;
+}
+
+.task-check-stroke--settle {
+  opacity: 1;
+}
+
+.task-check-stroke--settle-out {
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.task-check-root--settle:not([data-checked]) {
+  border-color: var(--input);
+  background-color: transparent;
+  color: var(--muted-foreground);
+}
+
+.task-check-indicator-in {
+  animation: task-check-native-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes task-check-native-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.task-check-path {
+  stroke-width: 2;
+  filter: drop-shadow(0 0 1px color-mix(in oklch, var(--primary) 50%, transparent));
+}
+
+.task-check-path--load-draw {
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: task-check-stroke-draw-loop var(--task-check-cycle, 0.48s) linear infinite;
+  animation-fill-mode: backwards;
+  filter: none;
+}
+
+.task-check-path--load-erase {
+  stroke-dashoffset: 0;
+  opacity: 0;
+  animation: task-check-stroke-erase-loop var(--task-check-cycle, 0.48s) linear infinite;
+  animation-fill-mode: backwards;
+  filter: none;
+}
+
+.task-check-path--finale-draw {
+  stroke-dashoffset: 100;
+  animation: task-check-stroke-draw var(--task-check-cycle, 0.48s) cubic-bezier(0.32, 0.72, 0, 1) 1
+    both;
+}
+
+.task-check-path--finale-erase {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  animation: task-check-stroke-erase var(--task-check-cycle, 0.48s) cubic-bezier(0.32, 0.72, 0, 1) 1
+    both;
+}
+
+.task-check-path-glow {
+  stroke-width: 5;
+  opacity: 0;
+}
+
+.task-check-path-glow--finale-draw {
+  stroke-dashoffset: 100;
+  animation: task-check-glow-draw var(--task-check-cycle, 0.48s) cubic-bezier(0.32, 0.72, 0, 1) 1
+    forwards;
+}
+
+.task-check-path-glow--finale-erase {
+  stroke-dashoffset: 0;
+  animation: task-check-glow-erase var(--task-check-cycle, 0.48s) cubic-bezier(0.32, 0.72, 0, 1) 1
+    forwards;
 }

@@ -5,8 +5,14 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { updateUserTheme } from "@/lib/apiClient";
+import {
+  applyThemeToDocument,
+  resolveStoredTheme,
+  resolveStoredThemeFromDocument,
+  type ThemeMode,
+} from "@/lib/theme";
 
-type Theme = "dark" | "light";
+type Theme = ThemeMode;
 
 const THEME_EVENT = "theme-change";
 
@@ -22,20 +28,10 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): Theme {
-  return localStorage.getItem("theme") === "light" ? "light" : "dark";
+  return resolveStoredThemeFromDocument();
 }
 
 function getServerSnapshot(): Theme {
-  return "dark";
-}
-
-function resolveStoredTheme(stored: string | null): Theme {
-  if (stored === "light" || stored === "dark") {
-    return stored;
-  }
-  if (stored === "system" && window.matchMedia("(prefers-color-scheme: light)").matches) {
-    return "light";
-  }
   return "dark";
 }
 
@@ -48,14 +44,15 @@ export function ThemeToggle({ initialTheme }: ThemeToggleProps) {
 
   useEffect(() => {
     if (initialTheme) {
-      const resolved = resolveStoredTheme(initialTheme);
+      const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+      const resolved = resolveStoredTheme(initialTheme, prefersLight);
       localStorage.setItem("theme", resolved);
       window.dispatchEvent(new Event(THEME_EVENT));
     }
   }, [initialTheme]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    applyThemeToDocument(theme);
   }, [theme]);
 
   function toggle() {

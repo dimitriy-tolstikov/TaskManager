@@ -24,6 +24,8 @@ test("quick add creates a task that appears in the list", async ({ page }) => {
   await quickAdd.press("Enter");
 
   await expect(page.getByText(title)).toBeVisible();
+  await expect(quickAdd).toBeFocused();
+  await expect(quickAdd).toHaveValue("");
 
   // Cleanup: remove the task created by this test from the local database.
   const listResponse = await page.request.get(`/api/tasks?q=${encodeURIComponent(title)}`);

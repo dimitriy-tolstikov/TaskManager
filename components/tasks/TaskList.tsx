@@ -1,14 +1,11 @@
 "use client";
 
-import { TaskRow } from "@/components/tasks/TaskRow";
+import { TaskRow, type TaskActions } from "@/components/tasks/TaskRow";
 import type { TaskDto } from "@/lib/apiClient";
 
-interface TaskListProps {
+interface TaskListProps extends TaskActions {
   tasks: TaskDto[];
   isLoading: boolean;
-  onToggle: (task: TaskDto) => void;
-  onOpen: (task: TaskDto) => void;
-  onDelete: (task: TaskDto) => void;
   activeTaskId?: string | null;
   activeStartedAt?: string | null;
   onStartTimer?: (taskId: string) => Promise<void>;
@@ -22,6 +19,10 @@ export function TaskList({
   tasks,
   isLoading,
   onToggle,
+  togglePending,
+  toggleServerSettled,
+  toggleFailed,
+  onToggleAnimationComplete,
   onOpen,
   onDelete,
   activeTaskId,
@@ -63,6 +64,10 @@ export function TaskList({
           key={task.id}
           task={task}
           onToggle={onToggle}
+          togglePending={togglePending}
+          toggleServerSettled={toggleServerSettled}
+          toggleFailed={toggleFailed}
+          onToggleAnimationComplete={onToggleAnimationComplete}
           onOpen={onOpen}
           onDelete={onDelete}
           activeTaskId={activeTaskId ?? null}
