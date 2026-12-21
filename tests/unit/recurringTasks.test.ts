@@ -10,6 +10,7 @@ vi.mock("@/lib/db", () => {
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
+      deleteMany: vi.fn(),
       count: vi.fn(),
     },
     taskTag: { findMany: vi.fn() },
@@ -28,6 +29,7 @@ const taskFindFirst = vi.mocked(db.task.findFirst);
 const taskCreate = vi.mocked(db.task.create);
 const taskUpdate = vi.mocked(db.task.update);
 const taskDelete = vi.mocked(db.task.delete);
+const taskDeleteMany = vi.mocked(db.task.deleteMany);
 const taskCount = vi.mocked(db.task.count);
 const taskTagFindMany = vi.mocked(db.taskTag.findMany);
 const ruleFindUnique = vi.mocked(db.recurrenceRule.findUnique);
@@ -59,7 +61,12 @@ function mockRule(rrule: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  taskFindFirst.mockResolvedValue(as(ownedTask));
+  taskFindFirst.mockImplementation(((args: unknown) => {
+    if ((args as { where?: { recurrenceId?: string } } | undefined)?.where?.recurrenceId) {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve(as(ownedTask));
+  }) as never);
   taskTagFindMany.mockResolvedValue(as([{ taskId: ownedTask.id, tagId: "tag-1" }]));
   taskUpdate.mockResolvedValue(as({ id: ownedTask.id }));
 });
@@ -98,7 +105,12 @@ describe("updateTask completing a recurring task", () => {
   it("anchors at the completion time when the task has no due date", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-19T12:00:00.000Z"));
-    taskFindFirst.mockResolvedValue(as({ ...ownedTask, dueAt: null }));
+    taskFindFirst.mockImplementation(((args: unknown) => {
+      if ((args as { where?: { recurrenceId?: string } } | undefined)?.where?.recurrenceId) {
+        return Promise.resolve(null);
+      }
+      return Promise.resolve(as({ ...ownedTask, dueAt: null }));
+    }) as never);
     mockRule("FREQ=WEEKLY");
 
     await updateTask(userId, ownedTask.id, { status: "DONE" });
@@ -143,6 +155,20 @@ describe("updateTask completing a recurring task", () => {
     expect(ruleUpdate).not.toHaveBeenCalled();
   });
 
+  it("does not spawn another copy when an open instance for that due date already exists", async () => {
+    mockRule("FREQ=DAILY");
+    taskFindFirst.mockImplementation(((args: unknown) => {
+      if ((args as { where?: { recurrenceId?: string } } | undefined)?.where?.recurrenceId) {
+        return Promise.resolve(as({ id: "task-existing" }));
+      }
+      return Promise.resolve(as(ownedTask));
+    }) as never);
+
+    await updateTask(userId, ownedTask.id, { status: "DONE" });
+
+    expect(taskCreate).not.toHaveBeenCalled();
+  });
+
   it("detaches the rule when the recurrence is removed on completion", async () => {
     mockRule("FREQ=WEEKLY");
     taskCount.mockResolvedValue(0);
@@ -155,6 +181,31 @@ describe("updateTask completing a recurring task", () => {
     });
     expect(taskCreate).not.toHaveBeenCalled();
     expect(ruleDelete).toHaveBeenCalledOnce();
+  });
+});
+
+describe("updateTask reopening a recurring task", () => {
+  it("removes open copies for the next occurrence when completion is undone", async () => {
+    mockRule("FREQ=DAILY");
+    taskFindFirst.mockResolvedValue(
+      as({
+        ...ownedTask,
+        status: "DONE",
+        completedAt: new Date("2026-08-19T11:00:00.000Z"),
+      }),
+    );
+
+    await updateTask(userId, ownedTask.id, { status: "TODO" });
+
+    expect(taskDeleteMany).toHaveBeenCalledWith({
+      where: {
+        recurrenceId: "rule-1",
+        id: { not: ownedTask.id },
+        status: { notIn: ["DONE", "CANCELLED"] },
+        dueAt: new Date("2026-08-20T10:00:00.000Z"),
+      },
+    });
+    expect(taskCreate).not.toHaveBeenCalled();
   });
 });
 

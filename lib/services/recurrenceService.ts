@@ -9,6 +9,15 @@ export function isCompletingRecurringTask(current: Task, input: UpdateTaskInput)
   return input.status === "DONE" && current.status !== "DONE" && current.recurrenceId !== null;
 }
 
+export function isReopeningRecurringTask(current: Task, input: UpdateTaskInput): boolean {
+  return (
+    input.status !== undefined &&
+    input.status !== "DONE" &&
+    current.status === "DONE" &&
+    current.recurrenceId !== null
+  );
+}
+
 /**
  * Completion of a recurring task: the original becomes DONE and a fresh TODO
  * copy is created for the next occurrence, carrying over project and tags.
@@ -43,7 +52,7 @@ export async function completeRecurringTask(
       include: taskInclude,
     });
     if (nextRun) {
-      await spawnNextCopy(tx, current, input, tagIds, rule.id, nextRun);
+      await ensureNextOpenCopy(tx, current, input, tagIds, rule.id, nextRun);
       await tx.recurrenceRule.update({
         where: { id: rule.id },
         data: { rrule: rruleString, nextRunAt: nextOccurrenceAfter(rruleString, nextRun) },
@@ -53,7 +62,38 @@ export async function completeRecurringTask(
   });
 }
 
-async function spawnNextCopy(
+/**
+ * Re-open after a mistaken completion: drop open copies for the next occurrence
+ * that were spawned when this instance was marked DONE (including duplicates).
+ */
+export async function reopenRecurringTask(
+  current: Task,
+  updateData: Prisma.TaskUpdateInput,
+): Promise<TaskWithRelations> {
+  const rule = current.recurrenceId
+    ? await db.recurrenceRule.findUnique({ where: { id: current.recurrenceId } })
+    : null;
+  if (!rule) {
+    return db.task.update({ where: { id: current.id }, data: updateData, include: taskInclude });
+  }
+  const anchor = current.dueAt ?? current.completedAt ?? new Date();
+  const spawnedDue = nextOccurrenceAfter(rule.rrule, anchor);
+  return db.$transaction(async (tx) => {
+    if (spawnedDue) {
+      await tx.task.deleteMany({
+        where: {
+          recurrenceId: rule.id,
+          id: { not: current.id },
+          status: { notIn: ["DONE", "CANCELLED"] },
+          dueAt: spawnedDue,
+        },
+      });
+    }
+    return tx.task.update({ where: { id: current.id }, data: updateData, include: taskInclude });
+  });
+}
+
+async function ensureNextOpenCopy(
   tx: Prisma.TransactionClient,
   current: Task,
   input: UpdateTaskInput,
@@ -61,6 +101,17 @@ async function spawnNextCopy(
   ruleId: string,
   nextRun: Date,
 ): Promise<void> {
+  const alreadyOpen = await tx.task.findFirst({
+    where: {
+      recurrenceId: ruleId,
+      id: { not: current.id },
+      status: { notIn: ["DONE", "CANCELLED"] },
+      dueAt: nextRun,
+    },
+  });
+  if (alreadyOpen) {
+    return;
+  }
   const copyTagIds =
     tagIds ??
     (await tx.taskTag.findMany({ where: { taskId: current.id } })).map((link) => link.tagId);

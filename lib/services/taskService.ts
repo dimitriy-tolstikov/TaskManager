@@ -7,6 +7,8 @@ import {
   completeRecurringTask,
   deleteRuleIfUnused,
   isCompletingRecurringTask,
+  isReopeningRecurringTask,
+  reopenRecurringTask,
   syncRecurrenceRule,
 } from "@/lib/services/recurrenceService";
 import { resolveTagIds } from "@/lib/services/tagService";
@@ -137,6 +139,11 @@ export async function updateTask(
     const recurring = await completeRecurringTask(current, input, updateData, tagIds);
     dispatchTaskEvent(userId, "task.updated", recurring);
     return recurring;
+  }
+  if (isReopeningRecurringTask(current, input)) {
+    const reopened = await reopenRecurringTask(current, updateData);
+    dispatchTaskEvent(userId, "task.updated", reopened);
+    return reopened;
   }
   const recurrence = await syncRecurrenceRule(current, input);
   const updated = await db.task.update({
