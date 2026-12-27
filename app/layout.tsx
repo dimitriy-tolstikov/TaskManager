@@ -30,6 +30,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <ThemeInitScript />
+        {/* Портал-бар: канонический скрипт на portal.* (кнопка на портал, меню модулей, пользователь) */}
+        <script src="https://portal.tolstik.dev/portal-bar.js?v=1" data-portal-bar defer />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">{children}</body>
     </html>
