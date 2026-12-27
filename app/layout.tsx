@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Onest } from "next/font/google";
 
+import { PortalBarLoader } from "@/components/layout/PortalBarLoader";
 import { ThemeInitScript } from "@/components/theme/ThemeInitScript";
 
 import "./globals.css";
@@ -30,10 +31,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <ThemeInitScript />
-        {/* Портал-бар: канонический скрипт на portal.* (кнопка на портал, меню модулей, пользователь) */}
-        <script src="https://portal.tolstik.dev/portal-bar.js?v=1" data-portal-bar defer />
       </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground">{children}</body>
+      <body className="min-h-full flex flex-col bg-background text-foreground">
+        {/* Портал-бар грузим после маунта: скрипт в head ломает гидратацию Next (ошибка #418,
+            React сносит узлы бара). Сам бар — канонический portal-bar.js на portal.* */}
+        <PortalBarLoader />
+        {children}
+      </body>
     </html>
   );
 }
