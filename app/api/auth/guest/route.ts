@@ -12,10 +12,17 @@ import { registerUser, type AuthUser } from "@/lib/services/authService";
  * подделать X-Auth-User-* извне нельзя. Гость без сессии в TaskManager
  * создаётся автоматически (синтетический email), дальше — обычная сессия.
  */
+function publicUrl(request: NextRequest, path: string): URL {
+  // request.url внутри контейнера смотрит в 0.0.0.0:3000 (HOSTNAME env) — собираем от заголовков прокси.
+  const proto = request.headers.get("x-forwarded-proto") || "https";
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  return new URL(`${proto}://${host}${path}`);
+}
+
 export async function GET(request: NextRequest) {
   const email = request.headers.get("x-auth-user-email");
   if (!email) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(publicUrl(request, "/login"));
   }
   const name = request.headers.get("x-auth-user-name") || "Гость";
 
@@ -29,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   const token = await createSessionToken({ userId: user.id, email: user.email });
-  const response = NextResponse.redirect(new URL("/", request.url));
+  const response = NextResponse.redirect(publicUrl(request, "/"));
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions);
   return response;
 }
