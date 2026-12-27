@@ -6,14 +6,20 @@ import {
   sessionCookieOptions,
   verifySessionToken,
 } from "@/lib/auth";
+import { isValidServiceToken } from "@/lib/serviceToken";
 
 const PUBLIC_PATHS = ["/login", "/register"];
 
-function isPublicPath(pathname: string): boolean {
+/** Service-to-service picker: session auth is bypassed only with a valid service token. */
+const SERVICE_PICKER_PATH = "/api/service/tasks/picker";
+
+function isPublicPath(pathname: string, request: NextRequest): boolean {
   return (
     PUBLIC_PATHS.includes(pathname) ||
     pathname === "/api/health" ||
-    pathname.startsWith("/api/auth/")
+    pathname.startsWith("/api/auth/") ||
+    (pathname === SERVICE_PICKER_PATH &&
+      isValidServiceToken(request.headers.get("x-service-token")))
   );
 }
 
@@ -22,7 +28,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
-  if (!session && !isPublicPath(pathname)) {
+  if (!session && !isPublicPath(pathname, request)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (session && PUBLIC_PATHS.includes(pathname)) {

@@ -48,6 +48,7 @@ export interface TaskDto {
   priority: TaskPriority;
   dueAt: string | null;
   estimateMin: number | null;
+  invoiceId?: string | null;
   completedAt: string | null;
   createdAt: string;
   subtasks: SubtaskDto[];
@@ -77,6 +78,7 @@ export interface CreateTaskPayload {
   title: string;
   projectId?: string;
   areaId?: string;
+  invoiceId?: string | null;
 }
 
 export interface UpdateTaskPayload {
@@ -87,8 +89,33 @@ export interface UpdateTaskPayload {
   priority?: TaskPriority;
   dueAt?: string | null;
   estimateMin?: number | null;
+  invoiceId?: string | null;
   tags?: string[];
   recurrence?: RecurrenceKind;
+}
+
+export interface BillingInvoiceDto {
+  id: string;
+  label: string;
+  sublabel?: string | null;
+  status?: string | null;
+  amount?: string | number | null;
+  currency?: string | null;
+}
+
+export interface BillingInvoicePickerDto {
+  items: BillingInvoiceDto[];
+  total: number;
+}
+
+export function listBillingInvoices(params?: { q?: string; status?: string }) {
+  const search = new URLSearchParams();
+  if (params?.q) search.set("q", params.q);
+  if (params?.status) search.set("status", params.status);
+  const qs = search.toString();
+  return request<BillingInvoicePickerDto>(
+    `/api/integrations/billing-invoices${qs ? `?${qs}` : ""}`,
+  );
 }
 
 export function buildTaskQuery(filters: TaskFilterState): string {

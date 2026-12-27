@@ -1,13 +1,14 @@
 "use client";
 
 import type { TaskPriority, TaskStatus } from "@prisma/client";
+import { useEffect, useState } from "react";
 
 import { DueDateTimePicker } from "@/components/tasks/DueDateTimePicker";
 import { FormSelect } from "@/components/tasks/FormSelect";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { AreaDto } from "@/lib/apiClient";
+import { listBillingInvoices, type AreaDto, type BillingInvoiceDto } from "@/lib/apiClient";
 import { RECURRENCE_LABELS, type RecurrenceKind } from "@/lib/recurrence";
 import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/taskUtils";
 
@@ -19,14 +20,89 @@ export interface TaskFormState {
   projectId: string;
   dueAt: string;
   estimateMin: string;
+  invoiceId: string;
   tags: string;
   recurrence: RecurrenceKind;
+}
+
+function invoiceOptionLabel(invoice: BillingInvoiceDto): string {
+  const parts = [invoice.label || invoice.id];
+  if (invoice.amount !== null && invoice.amount !== undefined && invoice.amount !== "") {
+    parts.push(`${invoice.amount}${invoice.currency ? ` ${invoice.currency}` : ""}`);
+  }
+  if (invoice.sublabel) parts.push(invoice.sublabel);
+  if (invoice.status) parts.push(invoice.status);
+  return parts.join(" · ");
 }
 
 interface TaskFormFieldsProps {
   value: TaskFormState;
   areas: AreaDto[];
   onChange: (patch: Partial<TaskFormState>) => void;
+}
+
+function InvoiceField({
+  invoiceId,
+  onChange,
+}: {
+  invoiceId: string;
+  onChange: (invoiceId: string) => void;
+}) {
+  const [filter, setFilter] = useState("");
+  const [invoices, setInvoices] = useState<BillingInvoiceDto[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      listBillingInvoices({ q: filter.trim() || undefined })
+        .then((result) => {
+          if (!cancelled) setInvoices(result.items ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setInvoices([]);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [filter]);
+
+  const options = [...invoices];
+  // Preserve an already-saved invoice even when the current filter hides it.
+  if (invoiceId && !options.some((invoice) => invoice.id === invoiceId)) {
+    options.unshift({ id: invoiceId, label: invoiceId });
+  }
+
+  return (
+    <>
+      <div className="space-y-1.5">
+        <Label htmlFor="task-invoice-filter">Счёт: поиск</Label>
+        <Input
+          id="task-invoice-filter"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Фильтр счетов billing"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="task-invoice">Счёт</Label>
+        <select
+          id="task-invoice"
+          value={invoiceId}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+        >
+          <option value="">Без счёта (legacy)</option>
+          {options.map((invoice) => (
+            <option key={invoice.id} value={invoice.id}>
+              {invoiceOptionLabel(invoice)}
+            </option>
+          ))}
+        </select>
+      </div>
+    </>
+  );
 }
 
 const statusOptions = Object.entries(STATUS_LABELS);
@@ -106,6 +182,7 @@ export function TaskFormFields({ value, areas, onChange }: TaskFormFieldsProps) 
         options={recurrenceOptions}
         onChange={(recurrence) => onChange({ recurrence: recurrence as RecurrenceKind })}
       />
+      <InvoiceField invoiceId={value.invoiceId} onChange={(invoiceId) => onChange({ invoiceId })} />
       <div className="space-y-1.5">
         <Label htmlFor="task-tags">Теги (через запятую)</Label>
         <Input

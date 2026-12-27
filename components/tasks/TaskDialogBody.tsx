@@ -33,6 +33,7 @@ function toFormState(task: TaskDto): TaskFormState {
     projectId: task.projectId,
     dueAt: toLocalInputValue(task.dueAt),
     estimateMin: task.estimateMin === null ? "" : String(task.estimateMin),
+    invoiceId: task.invoiceId ?? "",
     tags: task.tags.map(({ tag }) => tag.name).join(", "),
     recurrence: recurrenceKindFromRrule(task.recurrence?.rrule),
   };
@@ -69,6 +70,7 @@ export function TaskDialogBody({
         projectId: form.projectId,
         dueAt: form.dueAt ? new Date(form.dueAt).toISOString() : null,
         estimateMin: form.estimateMin ? Number(form.estimateMin) : null,
+        invoiceId: form.invoiceId ? form.invoiceId : null,
         tags: form.tags
           .split(",")
           .map((tag) => tag.trim())
