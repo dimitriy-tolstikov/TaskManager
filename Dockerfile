@@ -1,10 +1,10 @@
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS deps
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS deps
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 COPY --from=deps /app/node_modules ./node_modules
@@ -12,7 +12,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm exec prisma generate && pnpm run build && for d in node_modules/.pnpm/@prisma+client@*/node_modules/.prisma; do cp -rL "$d" node_modules/.prisma; done && mkdir -p /app/runner-deps/@prisma && cp -rL node_modules/prisma /app/runner-deps/prisma && for p in client engines engines-version debug; do if [ -e "node_modules/@prisma/$p" ]; then cp -rL "node_modules/@prisma/$p" "/app/runner-deps/@prisma/$p"; fi; done && for d in node_modules/.pnpm/@prisma+*/node_modules/@prisma/*; do cp -rL "$d" "/app/runner-deps/@prisma/$(basename "$d")"; done && chmod +x /app/runner-deps/prisma/build/index.js
 
-FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
