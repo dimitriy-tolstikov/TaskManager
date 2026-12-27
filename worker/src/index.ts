@@ -1,8 +1,9 @@
 import { PrismaClient } from "@prisma/client";
 
+import { logWorker, logWorkerError } from "./log";
+import { processDeadlineNotifications } from "../../lib/services/deadlineNotificationService";
 import { processMorningDigests } from "../../lib/services/digestService";
 import { processGoalClosingPushes } from "../../lib/services/goalPushService";
-import { processDeadlineNotifications } from "../../lib/services/deadlineNotificationService";
 import { processDueReminders } from "../../lib/services/reminderService";
 
 const prisma = new PrismaClient();
@@ -15,18 +16,16 @@ async function tick(): Promise<void> {
     processGoalClosingPushes(),
     processDeadlineNotifications(),
   ]);
-  console.log(
-    `[worker] tick ${new Date().toISOString()} remindersSent=${remindersSent} digestsSent=${digestsSent} goalPushesSent=${goalPushesSent} deadlineSent=${deadlineSent}`,
-  );
+  logWorker("worker.tick", { remindersSent, digestsSent, goalPushesSent, deadlineSent });
 }
 
 async function main(): Promise<void> {
   await prisma.$connect();
-  console.log("[worker] connected to database, scheduler started");
+  logWorker("worker.started");
   await tick();
   setInterval(() => {
     tick().catch((error: unknown) => {
-      console.error("[worker] tick failed", error);
+      logWorkerError("worker.tick_failed", error);
     });
   }, TICK_INTERVAL_MS);
 }
@@ -40,6 +39,6 @@ async function shutdown(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error("[worker] fatal", error);
+  logWorkerError("worker.fatal", error);
   process.exit(1);
 });

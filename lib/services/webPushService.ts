@@ -1,5 +1,6 @@
 import webpush from "web-push";
 
+import { logError } from "@/lib/logger";
 import {
   deletePushSubscriptionByEndpoint,
   getVapidPrivateKey,
@@ -43,8 +44,14 @@ async function sendOne(
       await deletePushSubscriptionByEndpoint(subscription.endpoint);
       return;
     }
-    console.error("[web-push] send failed", subscription.endpoint, error);
+    logError("webpush.send_failed", error, { statusCode: statusCodeOf(error) });
   }
+}
+
+function statusCodeOf(error: unknown): number | undefined {
+  return typeof error === "object" && error !== null && "statusCode" in error
+    ? (error as { statusCode: number }).statusCode
+    : undefined;
 }
 
 function isGoneError(error: unknown): boolean {

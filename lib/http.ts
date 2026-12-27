@@ -8,6 +8,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 
 /** 401 shorthand for route handlers: request without a valid session. */
 export function unauthorizedResponse(): NextResponse {
@@ -38,6 +39,6 @@ export function errorResponse(error: unknown): NextResponse {
   if (error instanceof ConfigurationError) {
     return NextResponse.json({ error: error.message }, { status: 503 });
   }
-  console.error(error);
+  logError("http.unhandled_error", error);
   return NextResponse.json({ error: "Что-то пошло не так" }, { status: 500 });
 }

@@ -2,9 +2,10 @@ import type { Reminder } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 import { isReminderDue } from "@/lib/reminderUtils";
-import { getOwnedTask } from "@/lib/services/taskService";
 import { deliverTaskReminder } from "@/lib/services/notificationDeliveryService";
+import { getOwnedTask } from "@/lib/services/taskService";
 import type { CreateReminderInput } from "@/lib/validation/reminders";
 
 export type ReminderWithTaskOwner = Reminder & {
@@ -95,7 +96,7 @@ export async function processDueReminders(now: Date = new Date()): Promise<numbe
       }
       sent += 1;
     } catch (error: unknown) {
-      console.error("[reminders] push failed", reminder.id, error);
+      logError("reminder.push_failed", error, { reminderId: reminder.id });
     }
   }
   return sent;

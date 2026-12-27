@@ -1,6 +1,7 @@
 import type { TaskDto } from "@/lib/apiClient";
 import { db } from "@/lib/db";
 import { DEFAULT_DIGEST_TIMEZONE, localDateKey, localHour } from "@/lib/digestTimezone";
+import { logError } from "@/lib/logger";
 import { getDashboard } from "@/lib/services/goalDashboardService";
 import { deliverMorningDigest } from "@/lib/services/notificationDeliveryService";
 import { splitTodayTasks } from "@/lib/todayUtils";
@@ -156,7 +157,7 @@ export async function processMorningDigests(now: Date = new Date()): Promise<num
       });
       sent += 1;
     } catch (error: unknown) {
-      console.error("[digest] send failed", user.id, error);
+      logError("digest.send_failed", error, { userId: user.id });
     }
   }
   return sent;

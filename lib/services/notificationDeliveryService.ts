@@ -1,5 +1,6 @@
 import type { InAppNotificationType } from "@prisma/client";
 
+import { logError } from "@/lib/logger";
 import {
   createInAppNotificationIfNew,
   type CreateInAppNotificationInput,
@@ -33,7 +34,7 @@ export async function deliverUserNotification(
         url: notification.url,
       });
     } catch (error: unknown) {
-      console.error("[notification] web push failed", userId, notification.type, error);
+      logError("notification.webpush_failed", error, { userId, type: notification.type });
     }
   }
   return { created: true };
@@ -64,11 +65,7 @@ export async function deliverGoalClosingNotification(
   });
 }
 
-export async function deliverMorningDigest(
-  userId: string,
-  body: string,
-  digestDateKey: string,
-) {
+export async function deliverMorningDigest(userId: string, body: string, digestDateKey: string) {
   return deliverUserNotification(userId, {
     type: "MORNING_DIGEST",
     title: "Утренний дайджест",

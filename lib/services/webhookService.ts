@@ -4,6 +4,7 @@ import type { WebhookSubscription } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 import { serializeTask } from "@/lib/mcp/serialize";
 import type { TaskWithRelations } from "@/lib/services/taskInclude";
 import type { CreateWebhookInput } from "@/lib/validation/webhooks";
@@ -99,12 +100,12 @@ export function dispatchEvent(userId: string, event: string, payload: unknown): 
         try {
           await postWebhook(subscription, event, payload);
         } catch (error: unknown) {
-          console.error("[webhooks] delivery failed", subscription.id, event, error);
+          logError("webhook.delivery_failed", error, { subscriptionId: subscription.id, event });
         }
       }),
     );
   })().catch((error: unknown) => {
-    console.error("[webhooks] dispatch failed", userId, event, error);
+    logError("webhook.dispatch_failed", error, { userId, event });
   });
 }
 
@@ -116,6 +117,6 @@ export function dispatchTaskEvent(
   try {
     dispatchEvent(userId, event, { task: serializeTask(task) });
   } catch (error: unknown) {
-    console.error("[webhooks] task payload failed", event, error);
+    logError("webhook.task_payload_failed", error, { event });
   }
 }
