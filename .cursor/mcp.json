@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "taskmanager": {
+      "type": "stdio",
+      "command": "bash",
+      "args": ["scripts/run_taskmanager_mcp.sh"]
+    }
+  }
+}

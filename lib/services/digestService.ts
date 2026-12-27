@@ -2,7 +2,7 @@ import type { TaskDto } from "@/lib/apiClient";
 import { db } from "@/lib/db";
 import { DEFAULT_DIGEST_TIMEZONE, localDateKey, localHour } from "@/lib/digestTimezone";
 import { getDashboard } from "@/lib/services/goalDashboardService";
-import { sendPushToUser } from "@/lib/services/webPushService";
+import { deliverMorningDigest } from "@/lib/services/notificationDeliveryService";
 import { splitTodayTasks } from "@/lib/todayUtils";
 
 export interface DigestSettings {
@@ -95,7 +95,7 @@ async function loadOpenTasksForDigest(userId: string): Promise<TaskDto[]> {
 export async function sendMorningDigestForUser(
   userId: string,
   now: Date = new Date(),
-): Promise<void> {
+): Promise<boolean> {
   const tasks = await loadOpenTasksForDigest(userId);
   const { overdue, dueToday, inProgressWithoutDue } = splitTodayTasks(tasks, now);
   const dashboard = await getDashboard(userId, now);
@@ -106,11 +106,9 @@ export async function sendMorningDigestForUser(
     goalsCurrent: dashboard.current.length,
     goalsOverdue: dashboard.overdue.length,
   });
-  await sendPushToUser(userId, {
-    title: "Утренний дайджест",
-    body,
-    url: "/?view=today",
-  });
+  const dateKey = localDateKey(now, DEFAULT_DIGEST_TIMEZONE);
+  const { created } = await deliverMorningDigest(userId, body, dateKey);
+  return created;
 }
 
 export function shouldSendDigest(
@@ -148,7 +146,10 @@ export async function processMorningDigests(now: Date = new Date()): Promise<num
       continue;
     }
     try {
-      await sendMorningDigestForUser(user.id, now);
+      const created = await sendMorningDigestForUser(user.id, now);
+      if (!created) {
+        continue;
+      }
       await db.user.update({
         where: { id: user.id },
         data: { digestLastSentOn: localDateKey(now, DEFAULT_DIGEST_TIMEZONE) },

@@ -2,6 +2,7 @@
 
 import { ConfirmProvider } from "@/components/providers/ConfirmProvider";
 import { DateTimePreferencesProvider } from "@/components/providers/DateTimePreferencesProvider";
+import { InAppNotificationsProvider } from "@/components/notifications/InAppNotificationsProvider";
 import { TasksAppContent } from "@/components/tasks/TasksAppContent";
 import type { DateTimePreferences } from "@/lib/dateTimePreferences";
 import type { TaskListUiPreferences } from "@/lib/taskListUiPreferences";
@@ -20,11 +21,13 @@ export function TasksApp({
   return (
     <ConfirmProvider>
       <DateTimePreferencesProvider initialPreferences={initialDateTimePreferences}>
-        <TasksAppContent
-          userEmail={userEmail}
-          initialTheme={initialTheme}
-          initialTaskListUi={initialTaskListUi}
-        />
+        <InAppNotificationsProvider>
+          <TasksAppContent
+            userEmail={userEmail}
+            initialTheme={initialTheme}
+            initialTaskListUi={initialTaskListUi}
+          />
+        </InAppNotificationsProvider>
       </DateTimePreferencesProvider>
     </ConfirmProvider>
   );

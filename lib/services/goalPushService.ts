@@ -2,7 +2,7 @@ import type { Goal, GoalInstance } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { getDashboard, type DashboardEntry } from "@/lib/services/goalDashboardService";
-import { sendGoalClosingPush } from "@/lib/services/webPushService";
+import { deliverGoalClosingNotification } from "@/lib/services/notificationDeliveryService";
 
 const CLOSING_WINDOW_MS = 15 * 60_000;
 
@@ -29,8 +29,10 @@ export async function processGoalClosingPushes(now: Date = new Date()): Promise<
       continue;
     }
     try {
-      await sendGoalClosingPush(userId, instance.goal.name);
-      await markClosingPushSent(instance.id, now);
+      const { created } = await deliverGoalClosingNotification(userId, instance.goal.name, instance.id);
+      if (created) {
+        await markClosingPushSent(instance.id, now);
+      }
       sent += 1;
     } catch (error: unknown) {
       console.error("[goal-push] failed", instance.id, error);

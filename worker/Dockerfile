@@ -10,5 +10,7 @@ COPY prisma ./prisma
 RUN pnpm exec prisma generate
 
 COPY worker ./worker
+COPY lib ./lib
+COPY tsconfig.json ./tsconfig.json
 
 CMD ["pnpm", "exec", "tsx", "worker/src/index.ts"]

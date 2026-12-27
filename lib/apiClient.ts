@@ -165,6 +165,52 @@ export const addReminder = (taskId: string, offsetMin: number) =>
 export const deleteReminder = (id: string) =>
   request<{ ok: boolean }>(`/api/reminders/${id}`, { method: "DELETE" });
 
+export type InAppNotificationType =
+  | "TASK_REMINDER"
+  | "MORNING_DIGEST"
+  | "GOAL_CLOSING"
+  | "DEADLINE_APPROACHING"
+  | "DEADLINE_SOON"
+  | "DEADLINE_OVERDUE";
+
+export interface InAppNotificationDto {
+  id: string;
+  type: InAppNotificationType;
+  title: string;
+  body: string;
+  url: string | null;
+  taskId: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationsListDto {
+  items: InAppNotificationDto[];
+  nextCursor: string | null;
+}
+
+export const listNotifications = (params?: {
+  limit?: number;
+  cursor?: string;
+  unreadOnly?: boolean;
+}) => {
+  const search = new URLSearchParams();
+  if (params?.limit !== undefined) search.set("limit", String(params.limit));
+  if (params?.cursor) search.set("cursor", params.cursor);
+  if (params?.unreadOnly) search.set("unreadOnly", "true");
+  const qs = search.toString();
+  return request<NotificationsListDto>(`/api/notifications${qs ? `?${qs}` : ""}`);
+};
+
+export const getUnreadNotificationCount = () =>
+  request<{ count: number }>("/api/notifications/unread-count");
+
+export const markNotificationsRead = (input: { ids?: string[]; all?: boolean }) =>
+  request<{ updated: number }>("/api/notifications/read", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+
 export interface PushSubscribePayload {
   endpoint: string;
   keys: { p256dh: string; auth: string };

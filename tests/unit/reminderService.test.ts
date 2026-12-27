@@ -16,8 +16,8 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/services/webPushService", () => ({
-  sendTaskReminderPush: vi.fn(),
+vi.mock("@/lib/services/notificationDeliveryService", () => ({
+  deliverTaskReminder: vi.fn(),
 }));
 
 const taskFindFirst = vi.mocked(db.task.findFirst);

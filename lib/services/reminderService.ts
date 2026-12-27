@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { isReminderDue } from "@/lib/reminderUtils";
 import { getOwnedTask } from "@/lib/services/taskService";
-import { sendTaskReminderPush } from "@/lib/services/webPushService";
+import { deliverTaskReminder } from "@/lib/services/notificationDeliveryService";
 import type { CreateReminderInput } from "@/lib/validation/reminders";
 
 export type ReminderWithTaskOwner = Reminder & {
@@ -89,8 +89,10 @@ export async function processDueReminders(now: Date = new Date()): Promise<numbe
   for (const reminder of due) {
     const userId = reminder.task.project.area.userId;
     try {
-      await sendTaskReminderPush(userId, reminder.task);
-      await markReminderSent(reminder.id, now);
+      const { created } = await deliverTaskReminder(userId, reminder.task);
+      if (created) {
+        await markReminderSent(reminder.id, now);
+      }
       sent += 1;
     } catch (error: unknown) {
       console.error("[reminders] push failed", reminder.id, error);

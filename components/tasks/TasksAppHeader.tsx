@@ -2,6 +2,8 @@
 
 import { Menu } from "lucide-react";
 
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { useInAppNotificationsContext } from "@/components/notifications/InAppNotificationsProvider";
 import { GoalsOverdueBadge } from "@/components/goals/GoalsOverdueBadge";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { viewHeading } from "@/components/tasks/tasksAppUtils";
@@ -31,6 +33,8 @@ export function TasksAppHeader({
   onViewChange,
   onOpenSidebar,
 }: TasksAppHeaderProps) {
+  const notifications = useInAppNotificationsContext();
+
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2">
@@ -52,6 +56,13 @@ export function TasksAppHeader({
         <GoalsOverdueBadge
           count={groupOverdueGoals(dashboard.overdue).length}
           onClick={() => onViewChange("today")}
+        />
+        <NotificationCenter
+          items={notifications.items}
+          unreadCount={notifications.unreadCount}
+          isLoading={notifications.isLoading}
+          onMarkRead={notifications.markRead}
+          onMarkAllRead={notifications.markAllRead}
         />
         <ThemeToggle initialTheme={initialTheme} />
         <ViewTabs view={view} onChange={onViewChange} />

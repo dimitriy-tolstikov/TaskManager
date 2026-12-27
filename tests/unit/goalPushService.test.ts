@@ -14,19 +14,19 @@ vi.mock("@/lib/services/goalDashboardService", () => ({
   getDashboard: vi.fn(),
 }));
 
-vi.mock("@/lib/services/webPushService", () => ({
-  sendGoalClosingPush: vi.fn(),
+vi.mock("@/lib/services/notificationDeliveryService", () => ({
+  deliverGoalClosingNotification: vi.fn(),
 }));
 
 import { db } from "@/lib/db";
 import { getDashboard } from "@/lib/services/goalDashboardService";
 import { processGoalClosingPushes } from "@/lib/services/goalPushService";
-import { sendGoalClosingPush } from "@/lib/services/webPushService";
+import { deliverGoalClosingNotification } from "@/lib/services/notificationDeliveryService";
 
 const goalInstanceFindMany = vi.mocked(db.goalInstance.findMany);
 const goalInstanceUpdate = vi.mocked(db.goalInstance.update);
 const getDashboardMock = vi.mocked(getDashboard);
-const sendGoalClosingPushMock = vi.mocked(sendGoalClosingPush);
+const deliverGoalClosingMock = vi.mocked(deliverGoalClosingNotification);
 
 const now = new Date("2026-08-20T11:50:00.000Z");
 
@@ -56,6 +56,7 @@ describe("processGoalClosingPushes", () => {
         },
       },
     ] as (GoalInstance & { goal: Goal })[]);
+    deliverGoalClosingMock.mockResolvedValue({ created: true });
     getDashboardMock.mockResolvedValue({
       current: [
         {
@@ -74,7 +75,7 @@ describe("processGoalClosingPushes", () => {
     const sent = await processGoalClosingPushes(now);
 
     expect(sent).toBe(1);
-    expect(sendGoalClosingPushMock).toHaveBeenCalledWith("user-1", "Фокус");
+    expect(deliverGoalClosingMock).toHaveBeenCalledWith("user-1", "Фокус", "inst-1");
     expect(goalInstanceUpdate).toHaveBeenCalledWith({
       where: { id: "inst-1" },
       data: { closingPushSentAt: now },
@@ -120,6 +121,6 @@ describe("processGoalClosingPushes", () => {
     const sent = await processGoalClosingPushes(now);
 
     expect(sent).toBe(0);
-    expect(sendGoalClosingPushMock).not.toHaveBeenCalled();
+    expect(deliverGoalClosingMock).not.toHaveBeenCalled();
   });
 });

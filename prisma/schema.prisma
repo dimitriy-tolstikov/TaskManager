@@ -23,8 +23,9 @@ model User {
   areas             Area[]
   tags              Tag[]
   timeEntries       TimeEntry[]
-  pushSubscriptions PushSubscription[]
-  goals             Goal[]
+  pushSubscriptions   PushSubscription[]
+  inAppNotifications  InAppNotification[]
+  goals               Goal[]
   apiKeys              ApiKey[]
   webhookSubscriptions WebhookSubscription[]
 }
@@ -113,8 +114,9 @@ model Task {
   recurrence   RecurrenceRule? @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
   subtasks     Subtask[]
   tags         TaskTag[]
-  reminders    Reminder[]
-  timeEntries  TimeEntry[]
+  reminders           Reminder[]
+  timeEntries         TimeEntry[]
+  inAppNotifications  InAppNotification[]
 
   @@index([projectId, status])
   @@index([dueAt])
@@ -223,6 +225,34 @@ model GoalTarget {
   project       Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@index([goalId])
+}
+
+enum InAppNotificationType {
+  TASK_REMINDER
+  MORNING_DIGEST
+  GOAL_CLOSING
+  DEADLINE_APPROACHING
+  DEADLINE_SOON
+  DEADLINE_OVERDUE
+}
+
+model InAppNotification {
+  id        String                @id @default(cuid())
+  userId    String
+  type      InAppNotificationType
+  title     String
+  body      String
+  url       String?
+  taskId    String?
+  dedupKey  String?
+  readAt    DateTime?
+  createdAt DateTime              @default(now())
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task      Task?                 @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 model GoalInstance {

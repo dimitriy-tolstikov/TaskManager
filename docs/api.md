@@ -52,6 +52,9 @@ All `/api` routes except **Auth** (login/register), **Health**, and **Logout** r
 | POST   | `/api/templates/apply`          | Session | Apply task template (e.g. job search).                            |
 | GET    | `/api/push/subscribe`           | Session | VAPID public key for Web Push.                                    |
 | POST   | `/api/push/subscribe`           | Session | Register push subscription.                                       |
+| GET    | `/api/notifications`            | Session | In-app notification history (`limit`, `cursor`, `unreadOnly`).    |
+| GET    | `/api/notifications/unread-count` | Session | Unread in-app notification count.                               |
+| PATCH  | `/api/notifications/read`       | Session | Mark notifications read (`ids[]` or `all: true`).                 |
 | GET    | `/api/api-keys`                 | Session | List API keys (prefix only).                                      |
 | POST   | `/api/api-keys`                 | Session | Create API key; raw key returned once.                            |
 | DELETE | `/api/api-keys/[id]`            | Session | Revoke API key.                                                   |
