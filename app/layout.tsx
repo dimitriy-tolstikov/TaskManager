@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Onest } from "next/font/google";
+import Script from "next/script";
 
 import { PortalBarLoader } from "@/components/layout/PortalBarLoader";
 import { ThemeInitScript } from "@/components/theme/ThemeInitScript";
@@ -30,6 +31,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${onest.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
+        {/* Portal theme boot: synchronous loader on portal.* sets
+            html[data-portal-theme][data-portal-module=tasks] and pulls in
+            portal-theme.css before paint. beforeInteractive keeps it out of
+            the hydration mismatch that a raw head script (cf. PortalBarLoader)
+            would cause; on localhost/standalone the script is a no-op. */}
+        <Script src="https://portal.tolstik.dev/portal-theme.js" strategy="beforeInteractive" />
         <ThemeInitScript />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">

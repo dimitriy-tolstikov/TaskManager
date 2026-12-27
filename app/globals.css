@@ -122,6 +122,46 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/*
+ * Portal theme (tolstik.dev subdomains only): html[data-portal-theme] is set
+ * by the early portal-theme.js loader (see app/layout.tsx), which also pulls
+ * in portal-theme.css. Maps the shadcn tokens above onto the portal palette;
+ * standalone (no attribute) keeps the native :root/.dark themes untouched.
+ * Specificity (element + attribute) beats .dark, so the light portal palette
+ * wins over the dark variant on portal hosts. Values are the portal hexes
+ * converted to oklch: bg #fffaf4, surfaces #ffffff, soft #f7ead9 / #fae8d8,
+ * text #2b1d13, secondary text #6d5b4a, borders #ead9c3, primary #9a3b12
+ * (hover #7c2e0d, CTA #e8710a).
+ */
+html[data-portal-theme] {
+  color-scheme: light;
+  --background: oklch(0.987 0.01 72.7);
+  --foreground: oklch(0.245 0.028 56.5);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.245 0.028 56.5);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.245 0.028 56.5);
+  --primary: oklch(0.479 0.137 40.6);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.943 0.027 74.8);
+  --secondary-foreground: oklch(0.245 0.028 56.5);
+  --muted: oklch(0.943 0.027 74.8);
+  --muted-foreground: oklch(0.484 0.035 65.2);
+  --accent: oklch(0.941 0.029 64.1);
+  --accent-foreground: oklch(0.245 0.028 56.5);
+  --border: oklch(0.893 0.035 74.4);
+  --input: oklch(0.893 0.035 74.4);
+  --ring: oklch(0.677 0.174 51.1);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.245 0.028 56.5);
+  --sidebar-primary: oklch(0.677 0.174 51.1);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.941 0.029 64.1);
+  --sidebar-accent-foreground: oklch(0.245 0.028 56.5);
+  --sidebar-border: oklch(0.893 0.035 74.4);
+  --sidebar-ring: oklch(0.677 0.174 51.1);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
