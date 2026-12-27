@@ -16,6 +16,7 @@ export const createTaskSchema = z.object({
   priority: z.enum(TaskPriority).optional(),
   dueAt: z.coerce.date().nullish(),
   estimateMin: z.number().int().min(0).max(100000).nullish(),
+  invoiceId: z.string().min(1).max(200).nullish(),
   tags: z.array(tagNameSchema).max(20).optional(),
 });
 
@@ -27,6 +28,7 @@ export const updateTaskSchema = z.object({
   priority: z.enum(TaskPriority).optional(),
   dueAt: z.coerce.date().nullish(),
   estimateMin: z.number().int().min(0).max(100000).nullish(),
+  invoiceId: z.string().min(1).max(200).nullish(),
   tags: z.array(tagNameSchema).max(20).optional(),
   recurrence: recurrenceSchema.optional(),
 });

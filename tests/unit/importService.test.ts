@@ -81,4 +81,61 @@ describe("importExportBundle", () => {
 
     expect(areaUpsert).not.toHaveBeenCalled();
   });
+
+  it("blocks merging a DONE task whose paid invoice is bound to another task", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.BILLING_SERVICE_TOKEN = "test-token";
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: "paid",
+        object_source: "tasks",
+        object_external_id: "task-other",
+      }),
+    });
+    areaFindUnique.mockResolvedValue({ id: "area-1", userId } as never);
+    vi.mocked(db.task.findUnique).mockResolvedValue({ id: "task-1", invoiceId: "inv-1" } as never);
+    vi.mocked(db.task.findFirst).mockResolvedValue({ id: "task-1" } as never);
+
+    await expect(
+      importExportBundle(
+        userId,
+        email,
+        {
+          ...emptyBundle,
+          areas: [
+            {
+              id: "area-1",
+              name: "Work",
+              color: "#000",
+              position: 0,
+              projects: [
+                {
+                  id: "project-1",
+                  areaId: "area-1",
+                  name: "Сайт",
+                  tasks: [
+                    {
+                      id: "task-1",
+                      projectId: "project-1",
+                      title: "Готовая",
+                      status: "DONE",
+                      priority: "MED",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        "merge",
+      ),
+    ).rejects.toThrow(/invoice is not bound to this task/);
+
+    expect(db.task.upsert).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+    delete process.env.BILLING_SERVICE_TOKEN;
+  });
 });

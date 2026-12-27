@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 
+import { assertTaskPayable } from "@/lib/billingGate";
 import { db } from "@/lib/db";
 import { ValidationError } from "@/lib/errors";
 import {
@@ -88,6 +89,18 @@ async function importTask(
   mode: ImportMode,
 ): Promise<void> {
   await assertTaskMergeAllowed(userId, task.id, mode);
+  if (task.status === "DONE") {
+    //upsert ниже не пишет invoiceId, поэтому гейт работает по тому invoiceId,
+    //который останется в силе: существующий в БД, иначе — из бандла (новая
+    //задача в merge или любая задача в replace после очистки данных).
+    //Импорт в этом проекте не собирает per-item ошибки — отказ гейта бросает
+    //исключение и прерывает импорт, как прочие ValidationError здесь.
+    const existing = await db.task.findUnique({ where: { id: task.id } });
+    await assertTaskPayable({
+      id: task.id,
+      invoiceId: existing?.invoiceId ?? task.invoiceId ?? null,
+    });
+  }
   await db.task.upsert({
     where: { id: task.id },
     create: {

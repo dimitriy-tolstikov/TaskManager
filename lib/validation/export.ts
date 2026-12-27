@@ -34,6 +34,7 @@ const taskSchema = z.object({
   estimateMin: z.number().nullable().optional(),
   position: z.number().optional(),
   recurrenceId: z.string().nullable().optional(),
+  invoiceId: z.string().nullable().optional(),
   createdAt: isoDateSchema.optional(),
   updatedAt: isoDateSchema.optional(),
   completedAt: isoDateSchema.nullable().optional(),

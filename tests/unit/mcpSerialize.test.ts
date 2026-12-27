@@ -19,6 +19,7 @@ describe("serializeTask", () => {
       updatedAt: due,
       position: 0,
       recurrenceId: null,
+      invoiceId: null,
       subtasks: [],
       reminders: [],
       tags: [],

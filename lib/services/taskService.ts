@@ -1,5 +1,6 @@
 import type { Prisma, Project, Task, TaskStatus } from "@prisma/client";
 
+import { assertTaskPayable } from "@/lib/billingGate";
 import { db } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { ensureInboxProject, getOwnedProject } from "@/lib/services/projectService";
@@ -68,6 +69,13 @@ export async function createTask(
   userId: string,
   input: CreateTaskInput,
 ): Promise<TaskWithRelations> {
+  if (input.status === "DONE") {
+    // Id задачи генерируется БД при вставке — до записи его ещё нет, поэтому
+    // на создании проверяем только факт оплаты; привязку счёта к объекту здесь
+    // проверить невозможно (счёт не может ссылаться на несуществующий id).
+    // Все update-пути передают id и требуют привязку.
+    await assertTaskPayable({ invoiceId: input.invoiceId });
+  }
   const project = await resolveTargetProject(userId, input);
   const tagIds = await resolveTagIds(userId, input.tags ?? []);
   const task = await db.task.create({
@@ -79,6 +87,7 @@ export async function createTask(
       dueAt: input.dueAt ?? null,
       estimateMin: input.estimateMin ?? null,
       completedAt: input.status === "DONE" ? new Date() : null,
+      invoiceId: input.invoiceId ?? null,
       project: { connect: { id: project.id } },
       tags: { create: tagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) },
     },
@@ -130,6 +139,12 @@ export async function updateTask(
   input: UpdateTaskInput,
 ): Promise<TaskWithRelations> {
   const current = await getOwnedTask(userId, taskId);
+  if (input.status === "DONE" && current.status !== "DONE") {
+    await assertTaskPayable({
+      id: current.id,
+      invoiceId: input.invoiceId !== undefined ? input.invoiceId : current.invoiceId,
+    });
+  }
   if (input.projectId) {
     await getOwnedProject(userId, input.projectId);
   }
@@ -170,6 +185,7 @@ function buildUpdateData(
     ...(input.priority ? { priority: input.priority } : {}),
     ...(input.dueAt !== undefined ? { dueAt: input.dueAt } : {}),
     ...(input.estimateMin !== undefined ? { estimateMin: input.estimateMin } : {}),
+    ...(input.invoiceId !== undefined ? { invoiceId: input.invoiceId } : {}),
     ...statusTransition(input.status, current.status),
     ...(tagIds ? { tags: { deleteMany: {}, create: linkTags(tagIds) } } : {}),
   };
@@ -199,6 +215,13 @@ export async function bulkUpdateTasks(
   });
   if (owned.length !== input.taskIds.length) {
     throw new ValidationError("Некоторые задачи не найдены");
+  }
+  if (input.status === "DONE") {
+    for (const task of owned) {
+      if (task.status !== "DONE") {
+        await assertTaskPayable(task);
+      }
+    }
   }
   const updates = owned
     .map((task) => ({ task, data: buildBulkData(task, input) }))

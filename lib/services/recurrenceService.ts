@@ -123,6 +123,7 @@ async function ensureNextOpenCopy(
       priority: input.priority ?? current.priority,
       dueAt: nextRun,
       estimateMin: input.estimateMin !== undefined ? input.estimateMin : current.estimateMin,
+      invoiceId: input.invoiceId !== undefined ? input.invoiceId : current.invoiceId,
       project: { connect: { id: input.projectId ?? current.projectId } },
       recurrence: { connect: { id: ruleId } },
       tags: { create: copyTagIds.map((tagId) => ({ tag: { connect: { id: tagId } } })) },

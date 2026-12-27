@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
 import { bulkUpdateTasks, createTask, listTasks, updateTask } from "@/lib/services/taskService";
@@ -220,6 +220,139 @@ describe("listTasks", () => {
     expect(taskFindMany.mock.calls[0][0]?.where).toMatchObject({
       dueAt: { gte: dueFrom, lte: dueTo },
     });
+  });
+});
+
+describe("billing gate", () => {
+  const fetchMock = vi.fn();
+  const billableTask = { ...ownedTask, invoiceId: "inv-1" };
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.BILLING_SERVICE_TOKEN = "test-token";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.BILLING_SERVICE_TOKEN;
+  });
+
+  it("lets DONE through without HTTP when the task has no invoiceId", async () => {
+    taskFindFirst.mockResolvedValue(as(ownedTask));
+
+    await updateTask(userId, ownedTask.id, { status: "DONE" });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(taskUpdate).toHaveBeenCalledOnce();
+  });
+
+  it("lets DONE through when the invoice is paid and bound to this task", async () => {
+    taskFindFirst.mockResolvedValue(as(billableTask));
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: "paid",
+        object_source: "tasks",
+        object_external_id: billableTask.id,
+      }),
+    });
+
+    await updateTask(userId, billableTask.id, { status: "DONE" });
+
+    expect(taskUpdate.mock.calls[0][0].data.status).toBe("DONE");
+  });
+
+  it("blocks DONE when the paid invoice is bound to another task", async () => {
+    taskFindFirst.mockResolvedValue(as(billableTask));
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: "paid",
+        object_source: "tasks",
+        object_external_id: "task-other",
+      }),
+    });
+
+    await expect(updateTask(userId, billableTask.id, { status: "DONE" })).rejects.toThrow(
+      /invoice is not bound to this task/,
+    );
+    expect(taskUpdate).not.toHaveBeenCalled();
+  });
+
+  it("blocks DONE for an unpaid invoice and does not update the task", async () => {
+    taskFindFirst.mockResolvedValue(as(billableTask));
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: "issued" }),
+    });
+
+    await expect(updateTask(userId, billableTask.id, { status: "DONE" })).rejects.toThrow(
+      /billing gate/,
+    );
+    expect(taskUpdate).not.toHaveBeenCalled();
+  });
+
+  it("blocks DONE fail-closed when billing is unavailable", async () => {
+    taskFindFirst.mockResolvedValue(as(billableTask));
+    fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
+
+    await expect(updateTask(userId, billableTask.id, { status: "DONE" })).rejects.toThrow(
+      /billing gate/,
+    );
+    expect(taskUpdate).not.toHaveBeenCalled();
+  });
+
+  it("blocks creating a task directly in DONE with an unpaid invoice", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: "issued" }),
+    });
+
+    await expect(
+      createTask(userId, {
+        title: "Сразу готовая",
+        projectId: ownedProject.id,
+        status: "DONE",
+        invoiceId: "inv-1",
+      }),
+    ).rejects.toThrow(/billing gate/);
+    expect(taskCreate).not.toHaveBeenCalled();
+  });
+
+  it("blocks bulk DONE when any invoice is unpaid", async () => {
+    taskFindMany.mockResolvedValue(as([{ ...billableTask, tags: [] }]));
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: "issued" }),
+    });
+
+    await expect(
+      bulkUpdateTasks(userId, { taskIds: [billableTask.id], status: "DONE" }),
+    ).rejects.toThrow(/billing gate/);
+    expect(taskUpdate).not.toHaveBeenCalled();
+  });
+
+  it("blocks bulk DONE when a paid invoice is bound to another task", async () => {
+    taskFindMany.mockResolvedValue(as([{ ...billableTask, tags: [] }]));
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        status: "paid",
+        object_source: "tasks",
+        object_external_id: "task-other",
+      }),
+    });
+
+    await expect(
+      bulkUpdateTasks(userId, { taskIds: [billableTask.id], status: "DONE" }),
+    ).rejects.toThrow(/invoice is not bound to this task/);
+    expect(taskUpdate).not.toHaveBeenCalled();
   });
 });
 
