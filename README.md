@@ -1,9 +1,16 @@
 # Task Manager
 
+![CI](https://github.com/dimitriy-tolstikov/TaskManager/actions/workflows/ci.yml/badge.svg)
+![Docker](https://github.com/dimitriy-tolstikov/TaskManager/actions/workflows/docker.yml/badge.svg)
+
 Веб-приложение для учёта задач по нескольким направлениям жизни (работы, учёба, поиск работы).
 Стек: Next.js (App Router, TypeScript) + Tailwind + shadcn/ui + Prisma + PostgreSQL.
 
 Документация: `docs/requirements.md`, `docs/plan.md`, `docs/code-style.md`, `docs/plan-mcp-server.md` (план MCP для AI-агентов).
+
+## Архитектура
+
+Приложение на Next.js (App Router): тонкий API-слой в `app/api/**` делегирует бизнес-логику сервисам в `lib/services/**`, которые работают с PostgreSQL через Prisma, а общая Zod-валидация лежит в `lib/validation/**`. Отдельный Node-процесс `worker/` раз в минуту (polling) отправляет Web Push: напоминания к дедлайнам, утренний дайджест и уведомления по целям. MCP-сервер для AI-агентов живёт в пакете `packages/mcp-server` и переиспользует те же сервисы/валидацию (прямой режим — с БД, либо HTTP-режим через `/api/*`). Подробнее: `docs/ARCHITECTURE.md`, `docs/mcp-setup.md`.
 
 ## Требования
 
@@ -39,6 +46,42 @@ Next.js отдаёт UI и API; worker раз в минуту отправляе
 
 Те же переменные в `.env`, что для приложения: `DATABASE_URL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`
 (см. `.env.example`).
+
+## Скриншоты
+
+Главный экран (тёмная тема):
+
+![Главный экран приложения](docs/ux-audit/03-app-dark.png)
+
+Страница входа:
+
+![Страница входа](docs/ux-audit/01-login-dark.png)
+
+Диалог задачи:
+
+![Диалог задачи](docs/ux-audit/04-task-dialog-dark.png)
+
+Kanban-доска:
+
+![Kanban-доска](docs/ux-audit/07-kanban-dark.png)
+
+Вкладка «Сегодня»:
+
+![Вкладка «Сегодня»](docs/ux-audit/08-today-dark.png)
+
+Календарь (месяц):
+
+![Календарь, вид по месяцам](docs/ux-audit/09-calendar-month-dark.png)
+
+Цели:
+
+![Вкладка целей](docs/ux-audit/11-goals-tab-dark.png)
+
+Мобильный вид:
+
+![Мобильный вид приложения](docs/ux-audit/06-app-mobile-dark.png)
+
+Полный набор из 15 скриншотов (светлая/тёмная темы, календарь по неделям, «Сегодня» с целями и др.) — в `docs/ux-audit/`.
 
 ## Docker (self-hosted)
 
