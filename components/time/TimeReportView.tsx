@@ -14,6 +14,30 @@ const PERIOD_LABELS: Record<TimeReportPeriod, string> = {
   month: "Месяц",
 };
 
+type ChartRow = { name: string; hours: number; totalMin: number; areaName: string };
+
+function TimeReportChart({ chartData }: { chartData: ChartRow[] }) {
+  return (
+    <div className="h-64 w-full rounded-lg border border-border p-2">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+          <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} angle={-20} height={60} />
+          <YAxis tick={{ fontSize: 12 }} unit=" ч" />
+          <Tooltip
+            formatter={(value) => [`${value} ч`, "Время"]}
+            labelFormatter={(_, payload) => {
+              const item = payload?.[0]?.payload as { areaName: string; name: string } | undefined;
+              return item ? `${item.areaName} / ${item.name}` : "";
+            }}
+          />
+          <Bar dataKey="hours" fill="var(--chart-1)" radius={4} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 export function TimeReportView() {
   const [period, setPeriod] = useState<TimeReportPeriod>("week");
   const [rows, setRows] = useState<TimeReportRowDto[]>([]);
@@ -73,30 +97,7 @@ export function TimeReportView() {
         <p className="text-sm text-muted-foreground">За период нет записей времени.</p>
       ) : (
         <>
-          <div className="h-64 w-full rounded-lg border border-border p-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 12 }}
-                  interval={0}
-                  angle={-20}
-                  height={60}
-                />
-                <YAxis tick={{ fontSize: 12 }} unit=" ч" />
-                <Tooltip
-                  formatter={(value) => [`${value} ч`, "Время"]}
-                  labelFormatter={(_, payload) => {
-                    const item = payload?.[0]?.payload as
-                      { areaName: string; name: string } | undefined;
-                    return item ? `${item.areaName} / ${item.name}` : "";
-                  }}
-                />
-                <Bar dataKey="hours" fill="var(--chart-1)" radius={4} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <TimeReportChart chartData={chartData} />
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">

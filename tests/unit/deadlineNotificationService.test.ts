@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/lib/db";
-import { deliverDeadlineNotification } from "@/lib/services/notificationDeliveryService";
 import { processDeadlineNotifications } from "@/lib/services/deadlineNotificationService";
+import { deliverDeadlineNotification } from "@/lib/services/notificationDeliveryService";
 
 vi.mock("@/lib/db", () => ({
   db: {

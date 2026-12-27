@@ -6,6 +6,7 @@ import { createGoalSchema, updateGoalSchema } from "@/lib/validation/goals";
 import { registerBackendTool } from "./toolRunner.js";
 import type { TaskManagerBackend } from "../backend/types.js";
 
+// eslint-disable-next-line max-lines-per-function -- registers each goal MCP tool
 export function registerGoals(server: McpServer, backend: TaskManagerBackend): void {
   registerBackendTool(
     server,

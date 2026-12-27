@@ -4,9 +4,9 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { InAppNotificationDto } from "@/lib/apiClient";
 import { formatRelativeTime } from "@/lib/notificationUtils";
 import { cn } from "@/lib/utils";
@@ -42,10 +42,11 @@ export function NotificationCenter({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         type="button"
-        className={cn(buttonVariants({ variant: "outline", size: "icon" }), "relative min-h-9 min-w-9")}
-        aria-label={
-          unreadCount > 0 ? `Уведомления, непрочитано: ${unreadCount}` : "Уведомления"
-        }
+        className={cn(
+          buttonVariants({ variant: "outline", size: "icon" }),
+          "relative min-h-9 min-w-9",
+        )}
+        aria-label={unreadCount > 0 ? `Уведомления, непрочитано: ${unreadCount}` : "Уведомления"}
       >
         <Bell className="size-4" />
         {unreadCount > 0 && (

@@ -2,10 +2,10 @@
 
 import { Menu } from "lucide-react";
 
-import { NotificationCenter } from "@/components/notifications/NotificationCenter";
-import { useInAppNotificationsContext } from "@/components/notifications/InAppNotificationsProvider";
 import { GoalsOverdueBadge } from "@/components/goals/GoalsOverdueBadge";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { useInAppNotificationsContext } from "@/components/notifications/InAppNotificationsProvider";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { viewHeading } from "@/components/tasks/tasksAppUtils";
 import { ViewTabs, type TaskView } from "@/components/tasks/ViewTabs";
 import { Button } from "@/components/ui/button";

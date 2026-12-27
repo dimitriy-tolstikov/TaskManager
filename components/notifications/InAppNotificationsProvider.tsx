@@ -3,8 +3,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 import { InAppNotificationToasts } from "@/components/notifications/InAppNotificationToasts";
-import { useInAppNotifications } from "@/lib/hooks/useInAppNotifications";
 import type { InAppNotificationDto } from "@/lib/apiClient";
+import { useInAppNotifications } from "@/lib/hooks/useInAppNotifications";
 
 type InAppNotificationsContextValue = ReturnType<typeof useInAppNotifications>;
 
